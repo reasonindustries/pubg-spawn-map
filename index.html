@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUBG Spawn Map</title>
+<meta name="description" content="Community map of where vehicles are actually found in PUBG, built from public match telemetry.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>PUBG Spawn Map <span>unofficial community tool</span></h1>
+  <nav id="maps" aria-label="Maps"></nav>
+</header>
+<main>
+  <aside>
+    <section>
+      <h2>Layers</h2>
+      <div id="layers"></div>
+    </section>
+    <section>
+      <h2>Match type</h2>
+      <div class="seg" id="modes">
+        <button data-mode="all" class="on">All</button>
+        <button data-mode="normal">Normal</button>
+        <button data-mode="ranked">Ranked</button>
+      </div>
+    </section>
+    <section>
+      <h2>How often it shows up</h2>
+      <label class="slider">At least <b id="minLabel">0%</b> of matches
+        <input type="range" id="minRate" min="0" max="50" step="1" value="0">
+      </label>
+    </section>
+    <section>
+      <h2>Tools</h2>
+      <label class="check"><input type="checkbox" id="grid" checked> 1 km grid</label>
+      <label class="check"><input type="checkbox" id="measure"> Measure distance</label>
+      <button id="save" class="btn">Save view as PNG</button>
+    </section>
+    <section class="about">
+      <h2>About this data</h2>
+      <p id="dataInfo">Loading…</p>
+      <p>Each dot is a place where players got into a vehicle nobody had driven yet, taken from public match telemetry. The percentage is how often that happened there, so it is a floor on the real spawn chance, not the spawn chance itself.</p>
+    </section>
+  </aside>
+  <div id="stage" tabindex="0">
+    <canvas id="canvas"></canvas>
+    <div id="tip" hidden></div>
+    <div id="empty" hidden></div>
+    <div id="hud"><span id="coords"></span><span id="quality"></span></div>
+    <div id="zoom">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="zreset" aria-label="Reset view">⟲</button>
+    </div>
+  </div>
+</main>
+<footer>
+  Map images © KRAFTON, Inc., from the official PUBG API assets. PUBG and PLAYERUNKNOWN'S BATTLEGROUNDS are trademarks of KRAFTON, Inc. This site is not affiliated with or endorsed by KRAFTON.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

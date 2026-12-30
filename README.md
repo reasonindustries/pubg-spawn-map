@@ -1,0 +1,37 @@
+# PUBG Spawn Map
+
+An unofficial community map of where vehicles are actually found in PUBG.
+Original viewer, official map images, and spawn data derived from public match telemetry.
+
+## Run it
+
+    python3 -m http.server 4173
+
+Then open http://localhost:4173. It is a plain static site (no build step), so it can be hosted anywhere.
+
+## Fill in the data
+
+The dots come from the official PUBG Developer API (free key at https://developer.pubg.com).
+
+    echo "PUBG_API_KEY=your-key" > .env
+    node scripts/collect.mjs --limit 500     # download and cache a sample of recent matches
+    node scripts/build.mjs                   # cluster them into data/<map>.json
+
+Run `collect` again any time to add more matches; nothing is downloaded twice. The API's sample list holds
+roughly 550 matches and refreshes over time, so run it on different days to grow the dataset. More matches means more
+spots found and steadier percentages. Use `--shard` for other platforms (steam, kakao, xbox, psn).
+
+### How a spot is found
+
+For every match, the script takes the positions where a vehicle is entered while it is still on its spawn spot.
+Telemetry has no per-vehicle ID, so "never driven" is inferred: the vehicle is empty, standing still with its
+engine off, and no vehicle of the same model was left nearby earlier in the match. Those positions are clustered across matches (7 m radius), and a spot is kept
+once it has been seen in at least two matches. The percentage shown is "matches where someone drove off from
+here / matches analysed", which is a floor on the real spawn chance. Called-in and player-carried vehicles
+(BRDM, mountain bike, emergency pickup, trains, loot trucks) are ignored.
+
+## Map images
+
+`scripts/fetch-maps.sh` downloads the official images from https://github.com/pubg/api-assets and converts them
+to WebP. They are © KRAFTON, Inc. and are used under the PUBG API terms of use. This project is not affiliated
+with or endorsed by KRAFTON.
