@@ -2,7 +2,7 @@
 // Pulls a sample of recent public matches from the official PUBG Developer API,
 // downloads each match's telemetry, and caches the "first ride" points.
 //
-//   PUBG_API_KEY=... node scripts/collect.mjs [--limit 300] [--shard steam] [--concurrency 6]
+//   PUBG_API_KEY=... node scripts/collect.mjs [--limit 300] [--days 0..13] [--shard steam] [--concurrency 6]
 //
 // The key can also live in a .env file in the project root (PUBG_API_KEY=...).
 // Re-running adds new matches to data/cache; nothing is downloaded twice.
@@ -30,8 +30,19 @@ const api = async (p) => {
   return res.json();
 };
 
-const samples = await api(`/shards/${shard}/samples`);
-const ids = samples.data.relationships.matches.data.map((m) => m.id).filter((id) => !fs.existsSync(path.join(cacheDir, id + '.json')));
+// The API keeps about two weeks of history and serves one sample list per day.
+// --days N walks back N days (one rate-limited request each, paced to stay under 10/min).
+const days = Math.min(13, Number(arg('days', 0)));
+const found = new Set();
+for (let d = 0; d <= days; d++) {
+  const start = new Date(Date.now() - d * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';
+  try {
+    const samples = await api(`/shards/${shard}/samples` + (d ? `?filter[createdAt-start]=${start}` : ''));
+    for (const m of samples.data.relationships.matches.data) found.add(m.id);
+  } catch (e) { console.error('samples for', start, e.message); }
+  if (d < days) await new Promise((r) => setTimeout(r, 7000));
+}
+const ids = [...found].filter((id) => !fs.existsSync(path.join(cacheDir, id + '.json')));
 const todo = ids.slice(0, limit);
 console.log(`${ids.length} new sample matches available, processing ${todo.length}`);
 

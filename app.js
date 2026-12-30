@@ -1,10 +1,17 @@
 // PUBG Spawn Map viewer. No dependencies; everything is drawn on one canvas.
+// Icons are line drawings on a 24 x 24 grid, used both on the canvas and in the legend.
+const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 const LAYERS = {
-  car:    { label: 'Cars & trucks',   color: '#f2a900' },
-  bike:   { label: 'Bikes & small rides', color: '#ff6b4a' },
-  boat:   { label: 'Boats',           color: '#38b6ff' },
-  glider: { label: 'Motor gliders',   color: '#c58bff' },
+  car:    { label: 'Cars & trucks',   color: '#ffc021',
+            icon: `M2.5 15.5v-3.2l2.4-.9 2.4-4.4h8.2l3.3 4.2 2.7 1v3.3M10 15.5h4M8 11.5h9.5${ring(7.2, 16, 2.3)}${ring(16.8, 16, 2.3)}` },
+  bike:   { label: 'Bikes & small rides', color: '#ff7d5e',
+            icon: `${ring(5.5, 16, 3.2)}${ring(18.5, 16, 3.2)}M5.5 16l4.5-6.5h4.5l4 6.5M10 9.5l-1.5-3h-2.5M14.5 9.5l2.5-3.5h2M9 16h5l-2-4` },
+  boat:   { label: 'Boats',           color: '#4fc3ff',
+            icon: `M2.5 12.5h19l-3.2 5.5h-12.6zM8 12.5v-4.5h5.5l2.5 4.5M10.5 8v-3M2.5 21c2-1.4 3.5-1.4 5 0s3 1.4 4.5 0 3-1.4 4.5 0 3 1.4 5 0` },
+  glider: { label: 'Motor gliders',   color: '#d3a4ff',
+            icon: `M12 2.5c1 0 1.6 1.2 1.6 3v3.2l8 4.3v2l-8-1.8v4.3l2.6 1.8v1.4l-4.2-.9-4.2.9v-1.4l2.6-1.8v-4.3l-8 1.8v-2l8-4.3v-3.200c0-1.800.600-3 1.600-3z`, fill: true },
 };
+for (const l of Object.values(LAYERS)) l.path = new Path2D(l.icon);
 const SIZES = [2048, 4096, 8192];
 const MAX_ZOOM = 48;
 const $ = (id) => document.getElementById(id);
@@ -13,7 +20,7 @@ const tip = $('tip'), empty = $('empty');
 
 const state = {
   index: null, names: {}, slug: 'erangel', data: null,
-  layers: new Set(Object.keys(LAYERS)), mode: 'all', minRate: 0, grid: true, measuring: false,
+  layers: new Set(Object.keys(LAYERS)), mode: 'all', minRate: 5, grid: true, measuring: false,
   view: { scale: 1, x: 0, y: 0 },          // scale = CSS px per world unit; x/y = screen px of world origin
   w: 0, h: 0, dpr: 1,
   images: {},                               // slug -> { size -> HTMLImageElement | 'loading' | 'failed' }
@@ -69,7 +76,7 @@ function refresh() {
     ? `${m.name}: ${totalMatches().toLocaleString()} matches analysed (${day(d.from)} to ${day(d.to)}), ${state.visible.length} spots shown.`
     : `${m.name}: no match data collected yet.`;
   empty.hidden = !!d;
-  if (!d) empty.innerHTML = `<b>No spawn data for ${m.name} yet.</b><br>The map and tools work, but the dots come from match telemetry. Run <code>node scripts/collect.mjs</code> then <code>node scripts/build.mjs</code> to fill it in.`;
+  if (!d) empty.innerHTML = `<b>No spawn data for ${m.name} yet.</b><br>Spots are worked out from recent public matches, and none on this map have been collected so far. The map, grid and measuring tool still work.`;
   draw();
 }
 
@@ -87,7 +94,7 @@ function buildLayers() {
   for (const [k, l] of Object.entries(LAYERS)) {
     const el = document.createElement('label');
     el.className = 'layer';
-    el.innerHTML = `<input type="checkbox" checked><i style="background:${l.color}"></i>${l.label}<span id="count-${k}">0</span>`;
+    el.innerHTML = `<input type="checkbox" checked><svg viewBox="0 0 24 24" style="color:${l.color}" class="${l.fill ? 'solid' : ''}"><path d="${l.icon}"/></svg>${l.label}<span id="count-${k}">0</span>`;
     el.querySelector('input').onchange = (e) => { e.target.checked ? state.layers.add(k) : state.layers.delete(k); refresh(); };
     $('layers').append(el);
   }
@@ -199,18 +206,25 @@ function drawGrid() {
   }
 }
 
-function spotRadius() { return Math.max(4, Math.min(9, 3.2 + Math.log2(state.view.scale / fitScale()) * 1.3)); }
+// half the icon's drawn size in CSS px; icons grow a little as you zoom in
+function spotRadius() { return Math.max(8, Math.min(14, 8 + Math.log2(state.view.scale / fitScale()) * 1.5)); }
 
 function drawSpots() {
-  const r = spotRadius(), v = state.view;
-  for (const s of state.visible) {
+  const r = spotRadius(), v = state.view, sorted = [...state.visible].sort((a, b) => spotCount(a) - spotCount(b));
+  const focusSpots = sorted.filter((s) => s === state.hover || s === state.pinned);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const s of [...sorted, ...focusSpots]) {
     const x = v.x + s.x * v.scale, y = v.y + s.y * v.scale;
     if (x < -r || y < -r || x > state.w + r || y > state.h + r) continue;
-    const rate = spotRate(s), focus = s === state.hover || s === state.pinned;
-    ctx.globalAlpha = focus ? 1 : 0.45 + Math.min(1, rate / 0.2) * 0.55;
-    ctx.beginPath(); ctx.arc(x, y, focus ? r + 2 : r, 0, Math.PI * 2);
-    ctx.fillStyle = LAYERS[s.cat].color; ctx.fill();
-    ctx.lineWidth = focus ? 2.5 : 1.5; ctx.strokeStyle = focus ? '#fff' : '#0b0e13'; ctx.stroke();
+    const layer = LAYERS[s.cat], focus = focusSpots.includes(s), k = (focus ? r * 1.35 : r) / 12;
+    ctx.save();
+    ctx.translate(x - 12 * k, y - 12 * k); ctx.scale(k, k);
+    ctx.globalAlpha = focus ? 1 : 0.7 + Math.min(1, spotRate(s) / 0.2) * 0.3;
+    // dark halo first so the icon reads on any terrain
+    ctx.strokeStyle = focus ? '#fff' : '#05070a'; ctx.lineWidth = focus ? 5.5 : 5; ctx.stroke(layer.path);
+    if (layer.fill) { ctx.fillStyle = layer.color; ctx.fill(layer.path); }
+    else { ctx.fillStyle = '#05070acc'; ctx.fill(layer.path); ctx.strokeStyle = layer.color; ctx.lineWidth = 2; ctx.stroke(layer.path); }
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
 }
@@ -230,7 +244,7 @@ function drawMeasure() {
 
 // ---------- tooltip ----------
 function spotAt(sx, sy) {
-  let best = null, bestD = spotRadius() + 5;
+  let best = null, bestD = spotRadius() + 3;
   for (const s of state.visible) {
     const p = toScreen(s.x, s.y), d = Math.hypot(p.x - sx, p.y - sy);
     if (d < bestD) { best = s; bestD = d; }

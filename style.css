@@ -19,7 +19,8 @@ section { padding: 14px 0; border-bottom: 1px solid var(--line); }
 section:last-child { border: 0; }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin: 0 0 10px; }
 .layer, .check { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 14px; cursor: pointer; }
-.layer i { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 2px solid #0008; }
+.layer svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.layer svg.solid { fill: currentColor; stroke: none; }
 .layer span { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
