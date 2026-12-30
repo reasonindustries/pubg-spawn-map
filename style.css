@@ -50,3 +50,5 @@ footer { padding: 7px 16px; font-size: 11px; color: var(--dim); border-top: 1px 
   main { flex-direction: column-reverse; }
   aside { width: auto; max-height: 38vh; border-right: 0; border-top: 1px solid var(--line); }
 }
+
+.layer[hidden] { display: none; }

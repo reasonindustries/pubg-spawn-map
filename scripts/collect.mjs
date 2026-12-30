@@ -43,11 +43,13 @@ for (let d = 0; d <= days; d++) {
   if (d < days) await new Promise((r) => setTimeout(r, 7000));
 }
 // Cache files written by an older extractor (lower ver) are fetched again.
-const CACHE_VER = 2;
+const CACHE_VER = 3;
+// ver 2 only missed keycard rooms, which exist on these maps; other maps' ver 2 files are still good
+const KEYCARD_MAPS = new Set(['Kiki_Main', 'DihorOtok_Main']);
 const isDone = (id) => {
   const f = path.join(cacheDir, id + '.json');
   if (!fs.existsSync(f)) return false;
-  try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); return c.skipped || c.ver === CACHE_VER; } catch { return false; }
+  try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); return c.skipped || c.ver === CACHE_VER || (c.ver === 2 && !KEYCARD_MAPS.has(c.map)); } catch { return false; }
 };
 const ids = [...found].filter((id) => !isDone(id));
 const todo = ids.slice(0, limit);

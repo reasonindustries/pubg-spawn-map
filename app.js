@@ -6,6 +6,7 @@ const ICONS = {
   bike:   { d: `${ring(5.5, 16, 3.2)}${ring(18.5, 16, 3.2)}M5.5 16l4.5-6.5h4.5l4 6.5M10 9.5l-1.500-3h-2.500M14.500 9.500l2.500-3.500h2M9 16h5l-2-4` },
   boat:   { d: `M2.5 12.5h19l-3.2 5.5h-12.6zM8 12.5v-4.5h5.5l2.5 4.5M10.5 8v-3M2.5 21c2-1.400 3.500-1.400 5 0s3 1.400 4.500 0 3-1.400 4.500 0 3 1.400 5 0` },
   glider: { d: `M12 2.5c1 0 1.6 1.2 1.6 3v3.2l8 4.3v2l-8-1.8v4.3l2.6 1.8v1.4l-4.2-.9-4.2.9v-1.4l2.6-1.8v-4.3l-8 1.8v-2l8-4.3v-3.200c0-1.800.600-3 1.600-3z`, fill: true },
+  garage: { d: `M3 11.5l9-7.500 9 7.500v8.500h-18zM7.500 20v-6.500h9v6.500M7.500 16.800h9` },
   secret: { d: `${ring(7.5, 12, 4)}M11.5 12h10M17.500 12v3.500M21 12v2.500` },
 };
 for (const i of Object.values(ICONS)) i.path = new Path2D(i.d);
@@ -15,15 +16,16 @@ for (const i of Object.values(ICONS)) i.path = new Path2D(i.d);
 const LAYERS = {
   fixed:       { label: 'Likely fixed spawns', color: '#ff8fd0', icon: 'car',    badge: true },
   general:     { label: 'General spawns',      color: '#a9b8cb', icon: 'car',    badge: false },
+  garage:      { label: 'Garages (Pony Coupe)', color: '#ffb066', icon: 'garage', badge: true },
   gliderFixed: { label: 'Gliders, likely fixed', color: '#ff8fd0', icon: 'glider', badge: true },
   glider:      { label: 'Gliders, possible',   color: '#5cc4ff', icon: 'glider', badge: true },
   boat:        { label: 'Boats',               color: '#ffffff', icon: 'boat',   badge: true },
-  secret:      { label: 'Secret rooms',        color: '#f2d974', icon: 'secret', badge: true },
+  secret:      { label: 'Secret & keycard rooms',        color: '#f2d974', icon: 'secret', badge: true },
 };
 // Fixed spawns use the game's dedicated "esports" vehicle models, which is a far cleaner signal than
 // frequency. Gliders have no such model, so the two fixed ones per map are picked out by how often they appear.
-const FIXED_RATE = 0.3, GLIDER_FIXED_RATE = 0.05, FIXED_MIN_MATCHES = 30;
-const FIXED_MODEL = /esports|Mirado_Open_05|PonyCoupe/i;
+const FIXED_RATE = 0.3, GLIDER_FIXED_RATE = 0.04, FIXED_MIN_MATCHES = 30;
+const FIXED_MODEL = /esports|Mirado_Open_05/i;
 function kindOf(s) {
   if (s._kind0) return s._kind0;
   let kind = s.cat;
@@ -31,14 +33,16 @@ function kindOf(s) {
     const t = state.data.totals, total = t.normal + t.ranked, rate = total ? (s.n + s.r) / total : 0;
     if (s.cat === 'glider') kind = total >= FIXED_MIN_MATCHES && rate >= GLIDER_FIXED_RATE ? 'gliderFixed' : 'glider';
     else {
-      let known = 0, fixed = 0;
-      for (const [id, c] of Object.entries(s.types)) { if (shortName(id)) { known += c; if (FIXED_MODEL.test(id)) fixed += c; } }
-      kind = (known && fixed / known >= 0.5) || (total >= FIXED_MIN_MATCHES && rate >= FIXED_RATE) ? 'fixed' : 'general';
+      let known = 0, fixed = 0, pony = 0;
+      for (const [id, c] of Object.entries(s.types)) { if (shortName(id)) { known += c; if (FIXED_MODEL.test(id)) fixed += c; if (/PonyCoupe/i.test(id)) pony += c; } }
+      // on Taego the Pony Coupe only spawns inside garages, so those spots are the garages
+      if (known && pony / known >= 0.5) kind = 'garage';
+      else kind = (known && fixed / known >= 0.5) || (total >= FIXED_MIN_MATCHES && rate >= FIXED_RATE) ? 'fixed' : 'general';
     }
   }
   return (s._kind0 = kind);
 }
-const iconOf = (s, kind) => ICONS[s.cat === 'bike' ? 'bike' : LAYERS[kind].icon];
+const iconOf = (s, kind) => ICONS[s.cat === 'bike' && kind !== 'garage' ? 'bike' : LAYERS[kind].icon];
 
 // Short model names for map labels. Premium skins hide the model, so they return null.
 const SHORT = [[/Mirado_Open_05/i, 'Gold Mirado'], [/Uaz/i, 'UAZ'], [/Dacia/i, 'Dacia'], [/PickupTruck/i, 'Pickup'], [/Mirado/i, 'Mirado'], [/Niva/i, 'Zima'],
@@ -115,7 +119,7 @@ function refresh() {
     s._kind = kind; counts[kind]++;
     if (state.layers.has(kind)) state.visible.push(s);
   }
-  for (const k in counts) $('count-' + k).textContent = counts[k];
+  for (const k in counts) { $('count-' + k).textContent = counts[k]; $('count-' + k).parentElement.hidden = k === 'garage' && !counts[k]; }
   const m = meta(), day = (s) => s.slice(0, 10);
   $('dataInfo').textContent = d
     ? `${m.name}: ${totalMatches().toLocaleString()} matches analysed (${day(d.from)} to ${day(d.to)}), ${state.visible.length} spots shown.`
@@ -256,7 +260,7 @@ function drawGrid() {
 
 // half the marker's drawn size in CSS px; markers grow a little as you zoom in
 function spotRadius() { return Math.max(9, Math.min(15, 9 + Math.log2(state.view.scale / fitScale()) * 1.5)); }
-const ORDER = { general: 0, boat: 1, glider: 2, secret: 3, gliderFixed: 4, fixed: 5 };
+const ORDER = { general: 0, boat: 1, glider: 2, secret: 3, garage: 4, gliderFixed: 5, fixed: 6 };
 
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
@@ -341,7 +345,7 @@ function showTip(s) {
   const count = spotCount(s), total = totalMatches(), layer = LAYERS[s._kind || kindOf(s)];
   const pct = (count / total * 100).toFixed(1);
   let body;
-  if (s.cat === 'secret') body = `<span class="dim">A key was used here in ${count} of ${total.toLocaleString()} matches (${pct}%)`;
+  if (s.cat === 'secret') body = `<span class="dim">A key or keycard was used here in ${count} of ${total.toLocaleString()} matches (${pct}%)`;
   else {
     const all = Object.values(s.types).reduce((a, b) => a + b, 0), byName = {};
     for (const [id, c] of Object.entries(s.types)) { const name = vehicleName(id); byName[name] = (byName[name] || 0) + c; }

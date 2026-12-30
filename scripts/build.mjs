@@ -34,7 +34,9 @@ for (const map of Object.values(MAPS)) {
   const e = perMap[map.slug];
   const file = path.join(outDir, map.slug + '.json');
   if (!e) { fs.rmSync(file, { force: true }); index.maps[map.slug] = { name: map.name, size: map.size, matches: 0, spots: 0 }; continue; }
-  const result = summarize(cluster(e.points, radius), e.totals, minSeen);
+  // one-off sightings are mostly vehicles that were pushed or abandoned; require more as the sample grows
+  const need = Math.max(minSeen, Math.ceil((e.totals.normal + e.totals.ranked) * 0.003));
+  const result = summarize(cluster(e.points, radius), e.totals, need);
   // players stand anywhere around a secret-room door, so use a wider radius
   const secret = summarize(cluster(e.keyPoints, 2500), e.totals, minSeen).spots;
   result.spots.push(...secret);

@@ -51,8 +51,8 @@ export function extractFirstRides(events) {
   for (const e of sorted) {
     if (e._T === 'LogMatchStart') { started = true; continue; }
     if (!started) continue;
-    // using a secret-room key happens at the secret room's door
-    if (e._T === 'LogItemUse' && /Key_C$/.test(e.item?.itemId || '') && e.character?.location) {
+    // using a secret-room key or security keycard happens at the locked room's door
+    if (e._T === 'LogItemUse' && /Key(card)?_C$/i.test(e.item?.itemId || '') && e.character?.location) {
       const l = e.character.location;
       keys.push({ x: Math.round(l.x), y: Math.round(l.y), z: Math.round(l.z) });
       continue;
