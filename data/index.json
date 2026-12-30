@@ -1,28 +1,28 @@
 {
- "generatedAt": "2026-12-30T05:09:36.221Z",
+ "generatedAt": "2026-12-30T05:37:20.917Z",
  "maps": {
   "erangel": {
    "name": "Erangel",
    "size": 816000,
-   "matches": 125,
-   "spots": 422,
-   "from": "2026-12-29T02:30:37Z",
+   "matches": 329,
+   "spots": 560,
+   "from": "2026-12-17T08:07:09Z",
    "to": "2026-12-29T23:11:41Z"
   },
   "miramar": {
    "name": "Miramar",
    "size": 816000,
-   "matches": 57,
-   "spots": 302,
-   "from": "2026-12-28T23:38:39Z",
+   "matches": 96,
+   "spots": 358,
+   "from": "2026-12-17T08:10:20Z",
    "to": "2026-12-29T21:50:55Z"
   },
   "taego": {
    "name": "Taego",
    "size": 816000,
-   "matches": 105,
-   "spots": 321,
-   "from": "2026-12-28T23:56:59Z",
+   "matches": 290,
+   "spots": 432,
+   "from": "2026-12-17T08:15:08Z",
    "to": "2026-12-29T23:12:40Z"
   },
   "vikendi": {
@@ -34,25 +34,25 @@
   "deston": {
    "name": "Deston",
    "size": 816000,
-   "matches": 4,
-   "spots": 2,
-   "from": "2026-12-29T02:47:23Z",
+   "matches": 25,
+   "spots": 66,
+   "from": "2026-12-17T08:40:28Z",
    "to": "2026-12-29T17:43:25Z"
   },
   "rondo": {
    "name": "Rondo",
    "size": 816000,
-   "matches": 26,
-   "spots": 103,
-   "from": "2026-12-29T00:35:46Z",
+   "matches": 84,
+   "spots": 259,
+   "from": "2026-12-17T08:33:01Z",
    "to": "2026-12-29T20:45:29Z"
   },
   "sanhok": {
    "name": "Sanhok",
    "size": 408000,
-   "matches": 31,
-   "spots": 61,
-   "from": "2026-12-29T00:19:45Z",
+   "matches": 81,
+   "spots": 101,
+   "from": "2026-12-17T08:31:53Z",
    "to": "2026-12-29T21:03:40Z"
   },
   "paramo": {
@@ -66,8 +66,10 @@
   "karakin": {
    "name": "Karakin",
    "size": 204000,
-   "matches": 0,
-   "spots": 0
+   "matches": 59,
+   "spots": 0,
+   "from": "2026-12-17T08:17:41Z",
+   "to": "2026-12-17T22:54:24Z"
   },
   "haven": {
    "name": "Haven",

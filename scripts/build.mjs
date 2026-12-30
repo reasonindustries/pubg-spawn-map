@@ -17,12 +17,13 @@ for (const f of fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : []) {
   const m = JSON.parse(fs.readFileSync(path.join(cacheDir, f), 'utf8'));
   const map = MAPS[m.map], group = modeGroup(m.matchType, m.gameMode);
   if (m.skipped || !map || !group) continue;
-  const e = (perMap[map.slug] ||= { points: [], totals: { normal: 0, ranked: 0 }, from: m.createdAt, to: m.createdAt });
+  const e = (perMap[map.slug] ||= { points: [], keyPoints: [], totals: { normal: 0, ranked: 0 }, from: m.createdAt, to: m.createdAt });
   e.totals[group]++;
   if (m.createdAt < e.from) e.from = m.createdAt;
   if (m.createdAt > e.to) e.to = m.createdAt;
   // skinned motorcycles were cached as cars by older runs
   for (const r of m.rides) e.points.push({ ...r, c: /Panigale|RoadGlide/i.test(r.v) ? 'bike' : r.c, match: m.id, group });
+  for (const k of m.keys || []) e.keyPoints.push({ ...k, v: 'key', c: 'secret', match: m.id, group });
 }
 
 const index = { generatedAt: new Date().toISOString(), maps: {} };
@@ -34,9 +35,12 @@ for (const map of Object.values(MAPS)) {
   const file = path.join(outDir, map.slug + '.json');
   if (!e) { fs.rmSync(file, { force: true }); index.maps[map.slug] = { name: map.name, size: map.size, matches: 0, spots: 0 }; continue; }
   const result = summarize(cluster(e.points, radius), e.totals, minSeen);
+  // players stand anywhere around a secret-room door, so use a wider radius
+  const secret = summarize(cluster(e.keyPoints, 2500), e.totals, minSeen).spots;
+  result.spots.push(...secret);
   fs.writeFileSync(file, JSON.stringify({ map: map.slug, size: map.size, from: e.from, to: e.to, ...result }));
   index.maps[map.slug] = { name: map.name, size: map.size, matches: e.totals.normal + e.totals.ranked, spots: result.spots.length, from: e.from, to: e.to };
-  console.log(`${map.name}: ${e.totals.normal + e.totals.ranked} matches, ${e.points.length} first rides, ${result.spots.length} spots`);
+  console.log(`${map.name}: ${e.totals.normal + e.totals.ranked} matches, ${e.points.length} first rides, ${result.spots.length} spots (${secret.length} secret rooms)`);
 }
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify(index, null, 1));

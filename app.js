@@ -1,17 +1,59 @@
 // PUBG Spawn Map viewer. No dependencies; everything is drawn on one canvas.
 // Icons are line drawings on a 24 x 24 grid, used both on the canvas and in the legend.
 const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
-const LAYERS = {
-  car:    { label: 'Cars & trucks',   color: '#ffc021',
-            icon: `M2.5 15.5v-3.2l2.4-.9 2.4-4.4h8.2l3.3 4.2 2.7 1v3.3M10 15.5h4M8 11.5h9.5${ring(7.2, 16, 2.3)}${ring(16.8, 16, 2.3)}` },
-  bike:   { label: 'Bikes & small rides', color: '#ff7d5e',
-            icon: `${ring(5.5, 16, 3.2)}${ring(18.5, 16, 3.2)}M5.5 16l4.5-6.5h4.5l4 6.5M10 9.5l-1.5-3h-2.5M14.5 9.5l2.5-3.5h2M9 16h5l-2-4` },
-  boat:   { label: 'Boats',           color: '#4fc3ff',
-            icon: `M2.5 12.5h19l-3.2 5.5h-12.6zM8 12.5v-4.5h5.5l2.5 4.5M10.5 8v-3M2.5 21c2-1.4 3.5-1.4 5 0s3 1.4 4.5 0 3-1.4 4.5 0 3 1.4 5 0` },
-  glider: { label: 'Motor gliders',   color: '#d3a4ff',
-            icon: `M12 2.5c1 0 1.6 1.2 1.6 3v3.2l8 4.3v2l-8-1.8v4.3l2.6 1.8v1.4l-4.2-.9-4.2.9v-1.4l2.6-1.8v-4.3l-8 1.8v-2l8-4.3v-3.200c0-1.800.600-3 1.600-3z`, fill: true },
+const ICONS = {
+  car:    { d: `M2.5 15.5v-3.2l2.4-.9 2.4-4.4h8.2l3.3 4.2 2.7 1v3.3M10 15.5h4M8 11.5h9.5${ring(7.2, 16, 2.3)}${ring(16.8, 16, 2.3)}` },
+  bike:   { d: `${ring(5.5, 16, 3.2)}${ring(18.5, 16, 3.2)}M5.5 16l4.5-6.5h4.5l4 6.5M10 9.5l-1.500-3h-2.500M14.500 9.500l2.500-3.500h2M9 16h5l-2-4` },
+  boat:   { d: `M2.5 12.5h19l-3.2 5.5h-12.6zM8 12.5v-4.5h5.5l2.5 4.5M10.5 8v-3M2.5 21c2-1.400 3.500-1.400 5 0s3 1.400 4.500 0 3-1.400 4.500 0 3 1.400 5 0` },
+  glider: { d: `M12 2.5c1 0 1.6 1.2 1.6 3v3.2l8 4.3v2l-8-1.8v4.3l2.6 1.8v1.4l-4.2-.9-4.2.9v-1.4l2.6-1.8v-4.3l-8 1.8v-2l8-4.3v-3.200c0-1.800.600-3 1.600-3z`, fill: true },
+  secret: { d: `${ring(7.5, 12, 4)}M11.5 12h10M17.500 12v3.500M21 12v2.500` },
 };
-for (const l of Object.values(LAYERS)) l.path = new Path2D(l.icon);
+for (const i of Object.values(ICONS)) i.path = new Path2D(i.d);
+
+// A spot's "kind" decides its layer, colour and whether it gets a badge.
+// Fixed vs possible is inferred from how often a vehicle is found there.
+const LAYERS = {
+  fixed:       { label: 'Likely fixed spawns', color: '#ff8fd0', icon: 'car',    badge: true },
+  general:     { label: 'General spawns',      color: '#a9b8cb', icon: 'car',    badge: false },
+  gliderFixed: { label: 'Gliders, likely fixed', color: '#ff8fd0', icon: 'glider', badge: true },
+  glider:      { label: 'Gliders, possible',   color: '#5cc4ff', icon: 'glider', badge: true },
+  boat:        { label: 'Boats',               color: '#ffffff', icon: 'boat',   badge: true },
+  secret:      { label: 'Secret rooms',        color: '#f2d974', icon: 'secret', badge: true },
+};
+// Fixed spawns use the game's dedicated "esports" vehicle models, which is a far cleaner signal than
+// frequency. Gliders have no such model, so the two fixed ones per map are picked out by how often they appear.
+const FIXED_RATE = 0.3, GLIDER_FIXED_RATE = 0.05, FIXED_MIN_MATCHES = 30;
+const FIXED_MODEL = /esports|Mirado_Open_05|PonyCoupe/i;
+function kindOf(s) {
+  if (s._kind0) return s._kind0;
+  let kind = s.cat;
+  if (s.cat !== 'secret' && s.cat !== 'boat') {
+    const t = state.data.totals, total = t.normal + t.ranked, rate = total ? (s.n + s.r) / total : 0;
+    if (s.cat === 'glider') kind = total >= FIXED_MIN_MATCHES && rate >= GLIDER_FIXED_RATE ? 'gliderFixed' : 'glider';
+    else {
+      let known = 0, fixed = 0;
+      for (const [id, c] of Object.entries(s.types)) { if (shortName(id)) { known += c; if (FIXED_MODEL.test(id)) fixed += c; } }
+      kind = (known && fixed / known >= 0.5) || (total >= FIXED_MIN_MATCHES && rate >= FIXED_RATE) ? 'fixed' : 'general';
+    }
+  }
+  return (s._kind0 = kind);
+}
+const iconOf = (s, kind) => ICONS[s.cat === 'bike' ? 'bike' : LAYERS[kind].icon];
+
+// Short model names for map labels. Premium skins hide the model, so they return null.
+const SHORT = [[/Mirado_Open_05/i, 'Gold Mirado'], [/Uaz/i, 'UAZ'], [/Dacia/i, 'Dacia'], [/PickupTruck/i, 'Pickup'], [/Mirado/i, 'Mirado'], [/Niva/i, 'Zima'],
+  [/Buggy/i, 'Buggy'], [/Van_/i, 'Van'], [/PonyCoupe/i, 'Pony Coupe'], [/CoupeRB/i, 'Coupe RB'], [/Blanc/i, 'Coupe SUV'],
+  [/Porter/i, 'Porter'], [/Rony/i, 'Rony'], [/PicoBus/i, 'Pico Bus'], [/Motorbike/i, 'Motorcycle'], [/Dirtbike/i, 'Dirt Bike'],
+  [/ATV/i, 'Quad'], [/Scooter/i, 'Scooter'], [/Snowmobile/i, 'Snowmobile'], [/Snowbike/i, 'Snowbike'], [/TukTuk/i, 'Tukshai'],
+  [/McLaren/i, 'McLaren'], [/Pillar/i, 'Pillar Car']];
+const shortName = (id) => SHORT.find(([re]) => re.test(id))?.[1] || null;
+function spotLabel(s) {
+  if (s._label !== undefined) return s._label;
+  const by = {};
+  for (const [id, c] of Object.entries(s.types || {})) { const n = shortName(id); if (n) by[n] = (by[n] || 0) + c; }
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return (s._label = top ? top[0] : null);
+}
 const SIZES = [2048, 4096, 8192];
 const MAX_ZOOM = 48;
 const $ = (id) => document.getElementById(id);
@@ -20,7 +62,7 @@ const tip = $('tip'), empty = $('empty');
 
 const state = {
   index: null, names: {}, slug: 'erangel', data: null,
-  layers: new Set(Object.keys(LAYERS)), mode: 'all', minRate: 5, grid: true, measuring: false,
+  layers: new Set(Object.keys(LAYERS)), mode: 'all', minRate: 5, grid: true, labels: true, measuring: false,
   view: { scale: 1, x: 0, y: 0 },          // scale = CSS px per world unit; x/y = screen px of world origin
   w: 0, h: 0, dpr: 1,
   images: {},                               // slug -> { size -> HTMLImageElement | 'loading' | 'failed' }
@@ -66,9 +108,12 @@ function refresh() {
   const d = state.data, counts = Object.fromEntries(Object.keys(LAYERS).map((k) => [k, 0]));
   state.visible = [];
   if (d) for (const s of d.spots) {
-    if (spotCount(s) === 0 || spotRate(s) * 100 < state.minRate) continue;
-    counts[s.cat]++;
-    if (state.layers.has(s.cat)) state.visible.push(s);
+    if (spotCount(s) === 0) continue;
+    const kind = kindOf(s);
+    // the frequency slider only thins out the general spawns; everything else is always shown
+    if (kind === 'general' && spotRate(s) * 100 < state.minRate) continue;
+    s._kind = kind; counts[kind]++;
+    if (state.layers.has(kind)) state.visible.push(s);
   }
   for (const k in counts) $('count-' + k).textContent = counts[k];
   const m = meta(), day = (s) => s.slice(0, 10);
@@ -94,7 +139,7 @@ function buildLayers() {
   for (const [k, l] of Object.entries(LAYERS)) {
     const el = document.createElement('label');
     el.className = 'layer';
-    el.innerHTML = `<input type="checkbox" checked><svg viewBox="0 0 24 24" style="color:${l.color}" class="${l.fill ? 'solid' : ''}"><path d="${l.icon}"/></svg>${l.label}<span id="count-${k}">0</span>`;
+    el.innerHTML = `<input type="checkbox" checked><svg viewBox="0 0 24 24" style="color:${l.color}" class="${ICONS[l.icon].fill ? 'solid' : ''}"><path d="${ICONS[l.icon].d}"/></svg>${l.label}<span id="count-${k}">0</span>`;
     el.querySelector('input').onchange = (e) => { e.target.checked ? state.layers.add(k) : state.layers.delete(k); refresh(); };
     $('layers').append(el);
   }
@@ -106,6 +151,7 @@ $('modes').onclick = (e) => {
   refresh();
 };
 $('minRate').oninput = (e) => { state.minRate = +e.target.value; $('minLabel').textContent = state.minRate + '%'; refresh(); };
+$('labels').onchange = (e) => { state.labels = e.target.checked; draw(); };
 $('grid').onchange = (e) => { state.grid = e.target.checked; draw(); };
 $('measure').onchange = (e) => { state.measuring = e.target.checked; state.measure = []; stage.classList.toggle('measuring', state.measuring); draw(); };
 $('zin').onclick = () => zoomAt(1.6, state.w / 2, state.h / 2);
@@ -206,27 +252,52 @@ function drawGrid() {
   }
 }
 
-// half the icon's drawn size in CSS px; icons grow a little as you zoom in
-function spotRadius() { return Math.max(8, Math.min(14, 8 + Math.log2(state.view.scale / fitScale()) * 1.5)); }
+// half the marker's drawn size in CSS px; markers grow a little as you zoom in
+function spotRadius() { return Math.max(9, Math.min(15, 9 + Math.log2(state.view.scale / fitScale()) * 1.5)); }
+const ORDER = { general: 0, boat: 1, glider: 2, secret: 3, gliderFixed: 4, fixed: 5 };
+
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
 function drawSpots() {
-  const r = spotRadius(), v = state.view, sorted = [...state.visible].sort((a, b) => spotCount(a) - spotCount(b));
+  const r = spotRadius(), v = state.view;
+  const sorted = [...state.visible].sort((a, b) => ORDER[a._kind] - ORDER[b._kind] || spotCount(a) - spotCount(b));
   const focusSpots = sorted.filter((s) => s === state.hover || s === state.pinned);
+  const labels = [];
   ctx.lineJoin = ctx.lineCap = 'round';
   for (const s of [...sorted, ...focusSpots]) {
     const x = v.x + s.x * v.scale, y = v.y + s.y * v.scale;
     if (x < -r || y < -r || x > state.w + r || y > state.h + r) continue;
-    const layer = LAYERS[s.cat], focus = focusSpots.includes(s), k = (focus ? r * 1.35 : r) / 12;
+    const layer = LAYERS[s._kind], icon = iconOf(s, s._kind), focus = focusSpots.includes(s);
+    const half = (layer.badge ? r : r * 0.8) * (focus ? 1.3 : 1);
     ctx.save();
-    ctx.translate(x - 12 * k, y - 12 * k); ctx.scale(k, k);
-    ctx.globalAlpha = focus ? 1 : 0.7 + Math.min(1, spotRate(s) / 0.2) * 0.3;
-    // dark halo first so the icon reads on any terrain
-    ctx.strokeStyle = focus ? '#fff' : '#05070a'; ctx.lineWidth = focus ? 5.5 : 5; ctx.stroke(layer.path);
-    if (layer.fill) { ctx.fillStyle = layer.color; ctx.fill(layer.path); }
-    else { ctx.fillStyle = '#05070acc'; ctx.fill(layer.path); ctx.strokeStyle = layer.color; ctx.lineWidth = 2; ctx.stroke(layer.path); }
+    if (layer.badge) {
+      roundRect(x - half, y - half, half * 2, half * 2, half * 0.32);
+      ctx.fillStyle = '#0a1220f0'; ctx.fill();
+      ctx.lineWidth = focus ? 2.5 : 1.5; ctx.strokeStyle = focus ? '#fff' : layer.color; ctx.stroke();
+      const k = half * 1.5 / 24;
+      ctx.translate(x - 12 * k, y - 12 * k); ctx.scale(k, k);
+      if (icon.fill) { ctx.fillStyle = layer.color; ctx.fill(icon.path); }
+      else { ctx.strokeStyle = layer.color; ctx.lineWidth = 2.1; ctx.stroke(icon.path); }
+    } else {
+      const k = half / 12;
+      ctx.translate(x - 12 * k, y - 12 * k); ctx.scale(k, k);
+      ctx.globalAlpha = focus ? 1 : 0.75 + Math.min(1, spotRate(s) / 0.2) * 0.25;
+      ctx.strokeStyle = focus ? '#fff' : '#05070a'; ctx.lineWidth = 5; ctx.stroke(icon.path);
+      ctx.fillStyle = '#05070acc'; ctx.fill(icon.path);
+      ctx.strokeStyle = layer.color; ctx.lineWidth = 2; ctx.stroke(icon.path);
+    }
     ctx.restore();
+    if (state.labels && s._kind === 'fixed' && !focus && spotLabel(s)) labels.push({ x, y: y + half + 2, text: spotLabel(s), color: layer.color });
   }
   ctx.globalAlpha = 1;
+  // model names under the likely-fixed spawns
+  const fs = Math.max(10, Math.min(13, r * 0.95));
+  ctx.font = `700 ${fs}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const l of labels) {
+    const w = ctx.measureText(l.text).width + 8;
+    roundRect(l.x - w / 2, l.y, w, fs + 5, 3); ctx.fillStyle = '#0a1220e6'; ctx.fill();
+    ctx.fillStyle = l.color; ctx.fillText(l.text, l.x, l.y + 2.5);
+  }
 }
 
 function drawMeasure() {
@@ -265,18 +336,23 @@ function vehicleName(id) {
 }
 function showTip(s) {
   if (!s) { tip.hidden = true; return; }
-  const count = spotCount(s), total = totalMatches(), all = Object.values(s.types).reduce((a, b) => a + b, 0);
-  const byName = {};
-  for (const [id, c] of Object.entries(s.types)) { const name = vehicleName(id); byName[name] = (byName[name] || 0) + c; }
-  const types = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    .map(([name, c]) => `${name} <span class="dim">${Math.round(c / all * 100)}%</span>`).join('<br>');
-  tip.innerHTML = `<b style="color:${LAYERS[s.cat].color}">${LAYERS[s.cat].label}</b>${types}<br>
-    <span class="dim">Driven from here in ${count} of ${total.toLocaleString()} matches (${(count / total * 100).toFixed(1)}%)<br>
+  const count = spotCount(s), total = totalMatches(), layer = LAYERS[s._kind || kindOf(s)];
+  const pct = (count / total * 100).toFixed(1);
+  let body;
+  if (s.cat === 'secret') body = `<span class="dim">A key was used here in ${count} of ${total.toLocaleString()} matches (${pct}%)`;
+  else {
+    const all = Object.values(s.types).reduce((a, b) => a + b, 0), byName = {};
+    for (const [id, c] of Object.entries(s.types)) { const name = vehicleName(id); byName[name] = (byName[name] || 0) + c; }
+    const types = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([name, c]) => `${name} <span class="dim">${Math.round(c / all * 100)}%</span>`).join('<br>');
+    body = `${types}<br><span class="dim">Driven from here in ${count} of ${total.toLocaleString()} matches (${pct}%)`;
+  }
+  tip.innerHTML = `<b style="color:${layer.color}">${layer.label}</b>${body}<br>
     Grid ${gridRef(s)} · ${Math.round(s.x / 100)} m east, ${Math.round(s.y / 100)} m south</span>`;
   tip.hidden = false;
   const p = toScreen(s.x, s.y), tw = tip.offsetWidth, th = tip.offsetHeight;
-  tip.style.left = Math.max(6, Math.min(state.w - tw - 6, p.x + 14)) + 'px';
-  tip.style.top = Math.max(6, Math.min(state.h - th - 6, p.y + 14)) + 'px';
+  tip.style.left = Math.max(6, Math.min(state.w - tw - 6, p.x + 16)) + 'px';
+  tip.style.top = Math.max(6, Math.min(state.h - th - 6, p.y + 16)) + 'px';
 }
 
 // ---------- input ----------

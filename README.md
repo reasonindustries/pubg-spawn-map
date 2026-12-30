@@ -26,7 +26,12 @@ spots found and steadier percentages. Use `--shard` for other platforms (steam, 
 For every match, the script takes the positions where a vehicle is entered while it is still on its spawn spot.
 Telemetry has no per-vehicle ID, so "never driven" is inferred: the vehicle is empty, standing still with its
 engine off, and no vehicle of the same model was left nearby earlier in the match. Those positions are clustered across matches (7 m radius), and a spot is kept
-once it has been seen in at least two matches. The percentage shown is "matches where someone drove off from
+once it has been seen in at least two matches. Fixed spawns are recognised by the game's dedicated fixed-spawn vehicle models (the `*_Esports_C` IDs, Gold Mirado,
+Pony Coupe); fixed gliders by how often a glider is found there. Secret rooms are the places where players use a
+secret-room key (`LogItemUse` of a `*Key_C` item). Garages and gas stations do not appear in telemetry and are
+not mapped.
+
+The percentage shown is "matches where someone drove off from
 here / matches analysed", which is a floor on the real spawn chance. Called-in and player-carried vehicles
 (BRDM, mountain bike, emergency pickup, trains, loot trucks) are ignored.
 

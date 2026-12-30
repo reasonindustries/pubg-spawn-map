@@ -42,7 +42,14 @@ for (let d = 0; d <= days; d++) {
   } catch (e) { console.error('samples for', start, e.message); }
   if (d < days) await new Promise((r) => setTimeout(r, 7000));
 }
-const ids = [...found].filter((id) => !fs.existsSync(path.join(cacheDir, id + '.json')));
+// Cache files written by an older extractor (lower ver) are fetched again.
+const CACHE_VER = 2;
+const isDone = (id) => {
+  const f = path.join(cacheDir, id + '.json');
+  if (!fs.existsSync(f)) return false;
+  try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); return c.skipped || c.ver === CACHE_VER; } catch { return false; }
+};
+const ids = [...found].filter((id) => !isDone(id));
 const todo = ids.slice(0, limit);
 console.log(`${ids.length} new sample matches available, processing ${todo.length}`);
 
@@ -57,8 +64,8 @@ async function processMatch(id) {
     if (!url) throw new Error('no telemetry asset');
     const res = await fetch(url, { headers: { Accept: 'application/vnd.api+json', 'Accept-Encoding': 'gzip' } });
     if (!res.ok) throw new Error('telemetry HTTP ' + res.status);
-    const { rides } = extractFirstRides(await res.json());
-    rec.rides = rides; kept++;
+    const { rides, keys } = extractFirstRides(await res.json());
+    rec.rides = rides; rec.keys = keys; rec.ver = CACHE_VER; kept++;
   } else rec.skipped = true; // remembered so it is not fetched again
   fs.writeFileSync(out, JSON.stringify(rec));
 }

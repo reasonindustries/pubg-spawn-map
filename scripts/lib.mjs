@@ -46,11 +46,18 @@ export function modeGroup(matchType, gameMode) {
 export function extractFirstRides(events) {
   const sorted = [...events].sort((a, b) => (a._D < b._D ? -1 : a._D > b._D ? 1 : 0));
   const parked = new Map();                 // vehicleId -> [{x, y, reach}]
-  const rides = [];
+  const rides = [], keys = [];
   let started = false;
   for (const e of sorted) {
     if (e._T === 'LogMatchStart') { started = true; continue; }
-    if (!started || (e._T !== 'LogVehicleRide' && e._T !== 'LogVehicleLeave')) continue;
+    if (!started) continue;
+    // using a secret-room key happens at the secret room's door
+    if (e._T === 'LogItemUse' && /Key_C$/.test(e.item?.itemId || '') && e.character?.location) {
+      const l = e.character.location;
+      keys.push({ x: Math.round(l.x), y: Math.round(l.y), z: Math.round(l.z) });
+      continue;
+    }
+    if (e._T !== 'LogVehicleRide' && e._T !== 'LogVehicleLeave') continue;
     const v = e.vehicle, loc = v?.location || e.character?.location;
     if (!v || !loc) continue;
     const cat = categorize(v.vehicleId, v.vehicleType);
@@ -71,7 +78,7 @@ export function extractFirstRides(events) {
     if (v.isEngineOn || Math.abs(v.velocity || 0) > 300) continue;
     rides.push({ v: v.vehicleId, c: cat, x: Math.round(loc.x), y: Math.round(loc.y), z: Math.round(loc.z) });
   }
-  return { rides };
+  return { rides, keys };
 }
 
 /**
@@ -121,7 +128,9 @@ export function summarize(clusters, totals, minSeen = 2) {
     const n = seen.normal.size, r = seen.ranked.size;
     if (n + r < minSeen) continue;
     const cat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0][0];
-    spots.push({ x: Math.round(c.x), y: Math.round(c.y), z: Math.round(c.z), cat, n, r, types });
+    const spot = { x: Math.round(c.x), y: Math.round(c.y), z: Math.round(c.z), cat, n, r };
+    if (cat !== 'secret') spot.types = types;
+    spots.push(spot);
   }
   spots.sort((a, b) => (b.n + b.r) - (a.n + a.r));
   return { totals, spots };

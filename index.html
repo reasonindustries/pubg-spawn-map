@@ -27,13 +27,14 @@
       </div>
     </section>
     <section>
-      <h2>How often it shows up</h2>
+      <h2>General spawns: how often</h2>
       <label class="slider">At least <b id="minLabel">5%</b> of matches
         <input type="range" id="minRate" min="0" max="50" step="1" value="5">
       </label>
     </section>
     <section>
       <h2>Tools</h2>
+      <label class="check"><input type="checkbox" id="labels" checked> Vehicle names on fixed spawns</label>
       <label class="check"><input type="checkbox" id="grid" checked> 1 km grid</label>
       <label class="check"><input type="checkbox" id="measure"> Measure distance</label>
       <button id="save" class="btn">Save view as PNG</button>
@@ -41,7 +42,8 @@
     <section class="about">
       <h2>About this data</h2>
       <p id="dataInfo">Loading…</p>
-      <p>Each icon is a place where players got into a vehicle nobody had driven yet, taken from public match telemetry. The percentage is how often that happened there, so it is a floor on the real spawn chance, not the spawn chance itself.</p>
+      <p>Each vehicle icon is a place where players got into a vehicle nobody had driven yet, taken from public match telemetry. Spots where that happens in a quarter of matches or more are marked as likely fixed spawns; the rest are possible spawns. Secret rooms are where players used a key.</p>
+      <p>Percentages are how often a spot was used, so they are a floor on the real spawn chance.</p>
     </section>
   </aside>
   <div id="stage" tabindex="0">
