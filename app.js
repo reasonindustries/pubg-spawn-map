@@ -119,9 +119,11 @@ function refresh() {
   const m = meta(), day = (s) => s.slice(0, 10);
   $('dataInfo').textContent = d
     ? `${m.name}: ${totalMatches().toLocaleString()} matches analysed (${day(d.from)} to ${day(d.to)}), ${state.visible.length} spots shown.`
-    : `${m.name}: no match data collected yet.`;
+    : m.matches > 0 ? `${m.name}: ${m.matches.toLocaleString()} matches analysed, no vehicles on this map.` : `${m.name}: no match data collected yet.`;
   empty.hidden = !!d;
-  if (!d) empty.innerHTML = `<b>No spawn data for ${m.name} yet.</b><br>Spots are worked out from recent public matches, and none on this map have been collected so far. The map, grid and measuring tool still work.`;
+  if (!d) empty.innerHTML = m.matches > 0
+    ? `<b>${m.name} has no vehicle spawns.</b><br>${m.matches.toLocaleString()} matches analysed and nobody drove anything. The map, grid and measuring tool still work.`
+    : `<b>No spawn data for ${m.name} yet.</b><br>Spots are worked out from recent public matches, and none on this map have been collected so far. The map, grid and measuring tool still work.`;
   draw();
 }
 
