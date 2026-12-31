@@ -6,7 +6,7 @@
 //   2. stats: each pooled player's current-season squad stats, 10 players per rate-limited
 //      request (about 90 players a minute), most-seen players first
 // Progress is kept in data/cache-leaderboard/, so the script can be stopped and re-run.
-//   node scripts/leaderboard.mjs [--platform xbox] [--region na] [--min-seen 1] [--fresh]
+//   node scripts/leaderboard.mjs [--platform xbox] [--region na] [--min-seen 1] [--first "Gamertag"] [--fresh]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +65,7 @@ const order = Object.entries(pool).filter(([, p]) => p.seen >= minSeen).sort((a,
 console.log(`Pool: ${Object.keys(pool).length} ${platform} players on ${region} servers, ${order.length} seen at least ${minSeen}x`);
 
 // ---- 2. season stats -----------------------------------------------------------------
-const seasonsRes = await fetch(`https://api.pubg.com/shards/${platform}/seasons`, { headers });
+const seasonsRes = await fetch(`https://api.pubg.com/shards/${platform}/seasons`, { headers, signal: AbortSignal.timeout(30000) });
 const season = (await seasonsRes.json()).data.find((s) => s.attributes.isCurrentSeason).id;
 let stats = fs.existsSync(statsFile) ? JSON.parse(fs.readFileSync(statsFile, 'utf8')) : { season, players: {} };
 if (stats.season !== season) stats = { season, players: {} };
@@ -85,20 +85,23 @@ function publish() {
   return players.length;
 }
 
-const todo = order.filter((id) => !(id in stats.players));
+// --first "Name One,Name Two" looks those gamertags up before the rest of the queue
+const first = (arg('first', '') || '').toLowerCase().split(',').filter(Boolean);
+const todo = order.filter((id) => !(id in stats.players)).sort((a, b) => first.includes(pool[b].name.toLowerCase()) - first.includes(pool[a].name.toLowerCase()));
 console.log(`Season ${season}: ${todo.length} players still to look up (about ${Math.ceil(todo.length / 10 * 6.6 / 60)} min)`);
+let fails = 0;
 for (let i = 0, n = 0; i < todo.length; i += 10, n++) {
   const batch = todo.slice(i, i + 10), t0 = Date.now();
   try {
-    const res = await fetch(`https://api.pubg.com/shards/${platform}/seasons/${season}/gameMode/squad/players?filter[playerIds]=${batch.join(',')}`, { headers });
-    if (res.status === 429) { await sleep(30000); i -= 10; continue; }
+    const res = await fetch(`https://api.pubg.com/shards/${platform}/seasons/${season}/gameMode/squad/players?filter[playerIds]=${batch.join(',')}`, { headers, signal: AbortSignal.timeout(30000) });
+    if (res.status === 429) { console.error('rate limited, waiting'); await sleep(30000); i -= 10; n--; continue; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     for (const id of batch) stats.players[id] = null; // looked up, nothing returned
     for (const p of (await res.json()).data) {
       const s = p.attributes.gameModeStats.squad;
       stats.players[p.relationships.player.data.id] = { g: s.roundsPlayed, w: s.wins, t: s.top10s, k: s.kills, l: s.losses, d: s.damageDealt, h: s.headshotKills, lk: s.longestKill, mk: s.roundMostKills };
     }
-  } catch (e) { console.error('batch', n, e.message); }
+  } catch (e) { console.error('batch', n, e.message); await sleep(5000); i -= 10; n--; if ((fails = (fails || 0) + 1) > 200) break; continue; }
   if (n % 20 === 19 || i + 10 >= todo.length) {
     fs.writeFileSync(statsFile, JSON.stringify(stats));
     console.log(`${Math.min(i + 10, todo.length)}/${todo.length} looked up, ${publish()} players on the board`);
