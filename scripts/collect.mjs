@@ -2,7 +2,7 @@
 // Pulls a sample of recent public matches from the official PUBG Developer API,
 // downloads each match's telemetry, and caches the "first ride" points.
 //
-//   PUBG_API_KEY=... node scripts/collect.mjs [--limit 300] [--days 0..13] [--shard steam] [--concurrency 6]
+//   PUBG_API_KEY=... node scripts/collect.mjs [--limit 300] [--days 0..13] [--shard steam] [--cache data/cache] [--concurrency 6]
 //
 // The key can also live in a .env file in the project root (PUBG_API_KEY=...).
 // Re-running adds new matches to data/cache; nothing is downloaded twice.
@@ -12,10 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { MAPS, modeGroup, extractFirstRides } from './lib.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cacheDir = path.join(root, 'data', 'cache');
-fs.mkdirSync(cacheDir, { recursive: true });
-
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
+const cacheDir = path.resolve(root, arg('cache', 'data/cache'));
+fs.mkdirSync(cacheDir, { recursive: true });
 const limit = Number(arg('limit', 300)), shard = arg('shard', 'steam'), concurrency = Number(arg('concurrency', 6));
 
 let apiKey = process.env.PUBG_API_KEY;

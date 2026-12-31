@@ -1,75 +1,77 @@
 {
- "generatedAt": "2026-12-30T06:00:28.064Z",
+ "generatedAt": "2026-12-31T05:28:26.985Z",
  "maps": {
   "erangel": {
    "name": "Erangel",
    "size": 816000,
-   "matches": 2901,
-   "spots": 569,
+   "matches": 5028,
+   "spots": 568,
    "from": "2026-12-16T23:31:23Z",
-   "to": "2026-12-29T23:11:41Z"
+   "to": "2026-12-30T23:25:51Z"
   },
   "miramar": {
    "name": "Miramar",
    "size": 816000,
-   "matches": 745,
-   "spots": 488,
+   "matches": 967,
+   "spots": 508,
    "from": "2026-12-16T23:59:30Z",
-   "to": "2026-12-29T21:50:55Z"
+   "to": "2026-12-30T23:03:33Z"
   },
   "taego": {
    "name": "Taego",
    "size": 816000,
-   "matches": 2625,
-   "spots": 460,
+   "matches": 3098,
+   "spots": 458,
    "from": "2026-12-16T23:37:16Z",
-   "to": "2026-12-29T23:12:40Z"
+   "to": "2026-12-30T23:21:21Z"
   },
   "vikendi": {
    "name": "Vikendi",
    "size": 816000,
-   "matches": 0,
-   "spots": 0
+   "matches": 498,
+   "spots": 431,
+   "from": "2026-12-17T23:39:51Z",
+   "to": "2026-12-30T00:52:15Z"
   },
   "deston": {
    "name": "Deston",
    "size": 816000,
-   "matches": 186,
-   "spots": 283,
+   "matches": 590,
+   "spots": 366,
    "from": "2026-12-16T23:35:19Z",
-   "to": "2026-12-29T17:43:25Z"
+   "to": "2026-12-30T23:19:11Z"
   },
   "rondo": {
    "name": "Rondo",
    "size": 816000,
-   "matches": 725,
-   "spots": 388,
+   "matches": 1008,
+   "spots": 396,
    "from": "2026-12-17T00:23:55Z",
-   "to": "2026-12-29T20:45:29Z"
+   "to": "2026-12-30T22:37:45Z"
   },
   "sanhok": {
    "name": "Sanhok",
    "size": 408000,
-   "matches": 580,
-   "spots": 144,
+   "matches": 1550,
+   "spots": 136,
    "from": "2026-12-17T00:03:41Z",
-   "to": "2026-12-29T21:03:40Z"
+   "to": "2026-12-30T22:55:01Z"
   },
   "paramo": {
    "name": "Paramo",
    "size": 306000,
-   "matches": 410,
-   "spots": 147,
+   "matches": 548,
+   "spots": 150,
    "from": "2026-12-23T02:10:58Z",
    "to": "2026-12-29T23:00:41Z"
   },
   "karakin": {
    "name": "Karakin",
    "size": 204000,
-   "matches": 433,
+   "matches": 1061,
    "spots": 0,
    "from": "2026-12-17T00:05:50Z",
-   "to": "2026-12-23T01:47:11Z"
+   "to": "2026-12-30T22:53:54Z"
   },
   "haven": {
    "name": "Haven",

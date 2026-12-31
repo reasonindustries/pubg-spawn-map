@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Aggregates data/cache/*.json into one spot file per map plus data/index.json.
-//   node scripts/build.mjs [--cache data/cache] [--out data] [--min 2] [--radius 700]
+// By default every data/cache* folder is merged (PC, console, ...): spawn positions are the same on all platforms.
+//   node scripts/build.mjs [--cache data/cache,data/cache-console] [--out data] [--min 2] [--radius 700]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,11 +9,14 @@ import { MAPS, modeGroup, cluster, summarize } from './lib.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
-const cacheDir = path.resolve(root, arg('cache', 'data/cache')), outDir = path.resolve(root, arg('out', 'data'));
+const dataDir = path.join(root, 'data');
+const cacheDirs = arg('cache') ? arg('cache').split(',').map((d) => path.resolve(root, d))
+  : fs.readdirSync(dataDir).filter((d) => d.startsWith('cache')).map((d) => path.join(dataDir, d));
+const outDir = path.resolve(root, arg('out', 'data'));
 const minSeen = Number(arg('min', 2)), radius = Number(arg('radius', 700));
 
 const perMap = {};
-for (const f of fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : []) {
+for (const cacheDir of cacheDirs) for (const f of fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : []) {
   if (!f.endsWith('.json')) continue;
   const m = JSON.parse(fs.readFileSync(path.join(cacheDir, f), 'utf8'));
   const map = MAPS[m.map], group = modeGroup(m.matchType, m.gameMode);
@@ -26,6 +30,7 @@ for (const f of fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : []) {
   for (const k of m.keys || []) e.keyPoints.push({ ...k, v: 'key', c: 'secret', match: m.id, group });
 }
 
+fs.mkdirSync(outDir, { recursive: true });
 const index = { generatedAt: new Date().toISOString(), maps: {} };
 const seenSlugs = new Set();
 for (const map of Object.values(MAPS)) {
@@ -44,6 +49,5 @@ for (const map of Object.values(MAPS)) {
   index.maps[map.slug] = { name: map.name, size: map.size, matches: e.totals.normal + e.totals.ranked, spots: result.spots.length, from: e.from, to: e.to };
   console.log(`${map.name}: ${e.totals.normal + e.totals.ranked} matches, ${e.points.length} first rides, ${result.spots.length} spots (${secret.length} secret rooms)`);
 }
-fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify(index, null, 1));
 console.log('Wrote', path.join(outDir, 'index.json'));

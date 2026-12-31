@@ -19,7 +19,7 @@ The dots come from the official PUBG Developer API (free key at https://develope
 
 Run `collect` again any time to add more matches; nothing is downloaded twice. The API's sample list holds
 roughly 550 matches and refreshes over time, so run it on different days to grow the dataset. More matches means more
-spots found and steadier percentages. Use `--shard` for other platforms (steam, kakao, xbox, psn).
+spots found and steadier percentages. Use `--shard console` or `--shard kakao` with `--cache data/cache-console` (or `-kakao`) for other platforms; the build merges every `data/cache*` folder, since spawn positions are the same on PC and console.
 
 ### How a spot is found
 
