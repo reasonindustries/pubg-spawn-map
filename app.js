@@ -216,7 +216,7 @@ function mapImage() {
     const img = new Image();
     img.onload = () => { set[size] = img; if (state.slug === slug) draw(); };
     img.onerror = () => { set[size] = 'failed'; if (state.slug === slug) draw(); };
-    img.src = `maps/${slug}-${size}.webp`;
+    img.src = `maps/${slug}-${size}.webp?v=2`;
   }
   const loaded = SIZES.filter((s) => set[s] instanceof Image);
   const best = loaded.filter((s) => s <= want).at(-1) ?? loaded[0];

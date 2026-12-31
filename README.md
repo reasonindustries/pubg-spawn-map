@@ -57,3 +57,12 @@ takes off. Build one with `node scripts/replay.mjs --player "Gamertag"` (most re
 matches, `--match <id>`, or `--last 10` for the ten most recent. Clan tags need two rate-limited lookups per clan
 (cached in `data/cache-clans/`), so a batch of new matches takes a while; `--no-clans` skips them.
 The API only keeps matches for 14 days, so build a replay before then; the built file in `data/replays/` is permanent.
+
+### Rondo: Jadena City correction
+
+The official Rondo image in pubg/api-assets was last updated in October 2024 (patch 31.2). In the current game
+Jadena City sits about 136 m west and 24 m north of where that image draws it (measured from where players stand
+on upper floors; every other part of Rondo still lines up). `maps/rondo-*.webp` therefore have the city block
+(x 6815-7405 m, y 5595-6005 m) copied 136 m west / 24 m north. The seams, the cut bridge and the leftover column
+of buildings on the east side are artifacts of that correction, not the real layout. Re-running
+`scripts/fetch-maps.sh Rondo` restores the unmodified official image.
