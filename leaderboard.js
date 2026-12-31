@@ -36,7 +36,7 @@
     $('#lbempty').textContent = q ? `No player matching "${state.q}" with ${state.min}+ games.` : 'No players on this board yet.';
     const day = new Date(data.generatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     $('#lbinfo').textContent = `${ranked.length.toLocaleString()} players with ${state.min}+ games this season` + (rows.length > state.show ? `, top ${state.show} shown` : '') + `. Updated ${day}.`;
-    $('#lbnote').textContent = `Normal (unranked) squad matches, current season, ${data.regionName} servers. PUBG publishes no casual leaderboard, so this one covers the `
+    $('#lbnote').textContent = `Unranked squad matches, current season, ${data.regionName} servers. These season stats combine normal matches with Casual Mode (mostly bots), which the PUBG API does not separate, so heavy Casual Mode players rank higher than they would on normal matches alone. PUBG publishes no unranked leaderboard, so this one covers the `
       + `${data.checked.toLocaleString()} Xbox players found in a sample of recent matches` + (data.checked < data.pool ? ` (${data.pool.toLocaleString()} once the collection finishes)` : '')
       + `. A player who is missing has not been picked up by the sample yet. Positions follow the column you sort by.`;
   }
