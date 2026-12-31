@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUBG Xbox Leaderboard, North America</title>
+<meta name="description" content="Ranked PUBG leaderboards for Xbox, top 500 players in North America, from the official PUBG API.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lb">
+<header>
+  <h1>PUBG Xbox Leaderboard <span>North America · unofficial community tool</span></h1>
+  <nav id="regions" aria-label="Regions"></nav>
+  <a class="pagelink" href="./">Spawn map</a>
+</header>
+<div class="lbbar">
+  <div class="seg" id="lbmodes"></div>
+  <input id="search" type="search" placeholder="Find a gamertag" aria-label="Find a gamertag">
+  <span id="lbinfo"></span>
+</div>
+<div class="lbwrap">
+  <table id="board">
+    <thead><tr>
+      <th data-k="rank" class="num">#</th>
+      <th data-k="name">Player</th>
+      <th data-k="rp">Tier</th>
+      <th data-k="rp" class="num">Points</th>
+      <th data-k="games" class="num">Games</th>
+      <th data-k="wins" class="num">Wins</th>
+      <th data-k="win" class="num">Win %</th>
+      <th data-k="avgKills" class="num">Kills / game</th>
+      <th data-k="dmg" class="num">Avg damage</th>
+      <th data-k="avgRank" class="num">Avg place</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="lbempty" hidden></p>
+</div>
+<footer>Leaderboard data from the official PUBG API. PUBG and PLAYERUNKNOWN'S BATTLEGROUNDS are trademarks of KRAFTON, Inc. This site is not affiliated with or endorsed by KRAFTON or Microsoft.</footer>
+<script src="leaderboard.js"></script>
+</body>
+</html>

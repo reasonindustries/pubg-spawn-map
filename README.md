@@ -40,3 +40,8 @@ here / matches analysed", which is a floor on the real spawn chance. Called-in a
 `scripts/fetch-maps.sh` downloads the official images from https://github.com/pubg/api-assets and converts them
 to WebP. They are © KRAFTON, Inc. and are used under the PUBG API terms of use. This project is not affiliated
 with or endorsed by KRAFTON.
+
+## Xbox leaderboard
+
+`leaderboard.html` shows the current season's ranked top 500 for Xbox North America. Refresh it with
+`node scripts/leaderboard.mjs` (add `--regions na,eu,as,oc,sa` for more regions), then commit and push.

@@ -52,3 +52,22 @@ footer { padding: 7px 16px; font-size: 11px; color: var(--dim); border-top: 1px 
 }
 
 .layer[hidden] { display: none; }
+
+/* leaderboard page */
+.pagelink { margin-left: auto; color: var(--accent); font-size: 14px; text-decoration: none; border: 1px solid var(--line); padding: 6px 11px; border-radius: 6px; white-space: nowrap; }
+.pagelink:hover { border-color: var(--accent); }
+.lbbar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lbbar .seg button { padding: 7px 14px; white-space: nowrap; }
+.lbbar input { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 7px; padding: 7px 10px; font: inherit; font-size: 14px; width: 220px; }
+#lbinfo { color: var(--dim); font-size: 13px; }
+.lbwrap { flex: 1; overflow: auto; min-height: 0; }
+#board { border-collapse: collapse; width: 100%; max-width: 1100px; margin: 0 auto; font-size: 14px; }
+#board th { position: sticky; top: 0; background: var(--panel); color: var(--dim); font-weight: 500; font-size: 12px; text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none; }
+#board th:hover, #board th.sorted { color: var(--text); }
+#board td { padding: 7px 12px; border-bottom: 1px solid #1c2129; white-space: nowrap; }
+#board .num { text-align: right; font-variant-numeric: tabular-nums; }
+#board td.rank { color: var(--dim); }
+#board td.name { font-weight: 600; }
+#board tbody tr:hover { background: var(--panel); }
+#lbempty { text-align: center; color: var(--dim); padding: 40px 16px; }
+.lb [hidden] { display: none !important; }
