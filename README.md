@@ -48,3 +48,10 @@ PUBG only publishes ranked leaderboards, so `node scripts/leaderboard.mjs` build
 players seen in the sampled console matches on NA servers, then looks up each one's current-season squad stats
 (10 players per rate-limited request, so the full pool takes a few hours; it can be stopped and re-run).
 Add `--fresh` to rebuild the pool after a new `collect.mjs --shard console` run, then commit and push.
+
+## 2D replay
+
+`replay.html` plays a match back from above: every player's movement, the circles, knocks, kills, shots that landed
+and care packages, with a scrubber and a kill feed. Build one with
+`node scripts/replay.mjs --player "Gamertag"` (most recent match), `--list` to see recent matches, or `--match <id>`.
+The API only keeps matches for 14 days, so build a replay before then; the built file in `data/replays/` is permanent.

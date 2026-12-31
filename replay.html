@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUBG 2D Replay</title>
+<meta name="description" content="Top-down 2D replay of a PUBG match, built from official PUBG API telemetry.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="rp">
+<header>
+  <h1>PUBG 2D Replay <span>unofficial community tool</span></h1>
+  <select id="matchpick" aria-label="Match"></select>
+  <a class="pagelink" href="./">Spawn map</a>
+  <a class="pagelink second" href="leaderboard.html">Xbox leaderboard</a>
+</header>
+<main>
+  <aside>
+    <section>
+      <h2 id="squadtitle">Squad</h2>
+      <div id="squad"></div>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <label class="row"><input type="checkbox" id="optNames"> Names for every player</label>
+      <label class="row"><input type="checkbox" id="optTrails" checked> Squad trails</label>
+      <label class="row"><input type="checkbox" id="optDeaths" checked> Death markers</label>
+      <label class="row"><input type="checkbox" id="optFollow"> Follow the squad</label>
+    </section>
+    <section>
+      <h2>Kill feed</h2>
+      <div id="feed"></div>
+    </section>
+  </aside>
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="rpinfo"></div>
+    <div id="rphint">Drag to move, scroll to zoom, click a player to follow their team. Space plays and pauses.</div>
+  </div>
+</main>
+<div id="transport">
+  <button id="play" aria-label="Play or pause">Play</button>
+  <select id="speed" aria-label="Speed"><option value="1">1x</option><option value="4">4x</option><option value="10" selected>10x</option><option value="30">30x</option><option value="60">60x</option></select>
+  <span id="clock">0:00</span>
+  <div id="track"><canvas id="ticks"></canvas><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Time"></div>
+  <span id="alive"></span>
+</div>
+<footer>Map images © KRAFTON, Inc. Match data from the official PUBG API. PUBG and PLAYERUNKNOWN'S BATTLEGROUNDS are trademarks of KRAFTON, Inc. This site is not affiliated with or endorsed by KRAFTON.</footer>
+<script src="replay.js"></script>
+</body>
+</html>
