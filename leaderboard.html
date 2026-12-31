@@ -4,37 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PUBG Xbox Leaderboard, North America</title>
-<meta name="description" content="Ranked PUBG leaderboards for Xbox, top 500 players in North America, from the official PUBG API.">
+<meta name="description" content="Casual (unranked) squad leaderboard for PUBG on Xbox, North America, built from official PUBG API season stats.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="lb">
 <header>
-  <h1>PUBG Xbox Leaderboard <span>North America · unofficial community tool</span></h1>
-  <nav id="regions" aria-label="Regions"></nav>
+  <h1>PUBG Xbox Leaderboard <span>North America · casual squads · unofficial community tool</span></h1>
   <a class="pagelink" href="./">Spawn map</a>
 </header>
 <div class="lbbar">
-  <div class="seg" id="lbmodes"></div>
+  <label class="lbmin">Minimum games
+    <select id="mingames"><option>20</option><option selected>50</option><option>100</option><option>200</option><option>400</option></select>
+  </label>
   <input id="search" type="search" placeholder="Find a gamertag" aria-label="Find a gamertag">
   <span id="lbinfo"></span>
 </div>
 <div class="lbwrap">
   <table id="board">
     <thead><tr>
-      <th data-k="rank" class="num">#</th>
+      <th class="num">#</th>
       <th data-k="name">Player</th>
-      <th data-k="rp">Tier</th>
-      <th data-k="rp" class="num">Points</th>
-      <th data-k="games" class="num">Games</th>
       <th data-k="wins" class="num">Wins</th>
+      <th data-k="games" class="num">Games</th>
       <th data-k="win" class="num">Win %</th>
+      <th data-k="top10" class="num">Top 10 %</th>
+      <th data-k="kills" class="num">Kills</th>
+      <th data-k="kd" class="num" title="Kills per death">K/D</th>
       <th data-k="avgKills" class="num">Kills / game</th>
       <th data-k="dmg" class="num">Avg damage</th>
-      <th data-k="avgRank" class="num">Avg place</th>
+      <th data-k="hs" class="num">Headshot %</th>
+      <th data-k="best" class="num" title="Most kills in one match">Best game</th>
+      <th data-k="longest" class="num" title="Longest kill, metres">Longest kill</th>
     </tr></thead>
     <tbody></tbody>
   </table>
   <p id="lbempty" hidden></p>
+  <p id="lbnote"></p>
 </div>
 <footer>Leaderboard data from the official PUBG API. PUBG and PLAYERUNKNOWN'S BATTLEGROUNDS are trademarks of KRAFTON, Inc. This site is not affiliated with or endorsed by KRAFTON or Microsoft.</footer>
 <script src="leaderboard.js"></script>

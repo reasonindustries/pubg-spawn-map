@@ -43,5 +43,8 @@ with or endorsed by KRAFTON.
 
 ## Xbox leaderboard
 
-`leaderboard.html` shows the current season's ranked top 500 for Xbox North America. Refresh it with
-`node scripts/leaderboard.mjs` (add `--regions na,eu,as,oc,sa` for more regions), then commit and push.
+`leaderboard.html` is a casual (normal, unranked squad) leaderboard for Xbox on North American servers.
+PUBG only publishes ranked leaderboards, so `node scripts/leaderboard.mjs` builds this one: it pools the Xbox
+players seen in the sampled console matches on NA servers, then looks up each one's current-season squad stats
+(10 players per rate-limited request, so the full pool takes a few hours; it can be stopped and re-run).
+Add `--fresh` to rebuild the pool after a new `collect.mjs --shard console` run, then commit and push.
