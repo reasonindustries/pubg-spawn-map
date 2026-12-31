@@ -11,7 +11,7 @@
   const fmtDay = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   for (const r of index) {
     const o = document.createElement('option');
-    o.value = r.id; o.textContent = `${fmtDay(r.createdAt)} · ${r.mapName} ${r.mode} · ${r.player} #${r.rank}`;
+    o.value = r.id; o.textContent = `${fmtDay(r.createdAt)} · ${r.mapName} ${r.matchType === 'airoyale' ? 'casual' : r.mode} · #${r.rank} · ${r.kills} kill${r.kills === 1 ? '' : 's'}`;
     $('#matchpick').append(o);
   }
   const matchId = index.some((r) => r.id === params.get('match')) ? params.get('match') : index[0].id;
@@ -23,10 +23,16 @@
   const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
   // ---- per-player timelines ----------------------------------------------------------
-  for (const p of P) { p.deathT = Infinity; p.knocks = []; p.killTimes = []; }
-  for (const k of R.kills) { if (k.v >= 0) P[k.v].deathT = Math.min(P[k.v].deathT, k.t); if (k.k >= 0) P[k.k].killTimes.push(k.t); }
+  for (const p of P) { p.deaths = []; p.knocks = []; p.killTimes = []; }
+  for (const k of R.kills) { if (k.v >= 0) P[k.v].deaths.push([k.t, Infinity]); if (k.k >= 0) P[k.k].killTimes.push(k.t); }
   for (const k of R.knocks) if (k.v >= 0) P[k.v].knocks.push([k.t, Infinity]);
   for (const r of R.revives) if (r.v >= 0) { const open = P[r.v].knocks.filter((n) => n[0] <= r.t && n[1] === Infinity).pop(); if (open) open[1] = r.t; }
+  for (const p of P) {
+    // a killed player can be brought back (recall / comeback): they are alive again from their first healthy sample
+    for (const d of p.deaths) for (let i = 0; i < p.track.length; i += 5) if (p.track[i] > d[0] + 3 && p.track[i + 3] > 0) { d[1] = p.track[i]; break; }
+    for (const n of p.knocks) for (const d of p.deaths) if (d[0] >= n[0] && d[0] < n[1]) n[1] = d[0];
+  }
+  const deadAt = (p, t) => p.deaths.find((d) => t >= d[0] && t < d[1]);
   const teamHue = (team) => (team * 137.5) % 360;
   const events = [
     ...R.kills.map((k) => ({ ...k, type: 'kill' })),
@@ -44,14 +50,14 @@
     if (!n || t < tr[0]) return null;
     let lo = 0, hi = n - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (tr[mid * 5] <= t) lo = mid; else hi = mid - 1; }
-    const a = lo * 5, dead = t >= p.deathT;
+    const a = lo * 5, life = deadAt(p, t), dead = !!life;
     let x = tr[a + 1], y = tr[a + 2];
     if (!dead && lo < n - 1) {
       const b = a + 5, f = (t - tr[a]) / Math.max(1, tr[b] - tr[a]);
       x += (tr[b + 1] - x) * f; y += (tr[b + 2] - y) * f;
     }
     const knocked = !dead && p.knocks.some((k) => t >= k[0] && t < k[1]);
-    return { x, y, hp: dead ? 0 : tr[a + 3], veh: tr[a + 4] === 1, dead, knocked };
+    return { x, y, hp: dead ? 0 : tr[a + 3], veh: tr[a + 4] === 1, dead, knocked, life };
   }
   function zoneAt(t) {
     const z = R.zones;
@@ -123,6 +129,13 @@
       }
       if (z.wr > 0) ring(z.wx, z.wy, z.wr, '#ffffff', 1.5, [6, 5]);
     }
+    if (R.plane && t < 150) {
+      // flight path of the plane, until everyone is on the ground
+      const [px, py, vx, vy] = R.plane, len = Math.hypot(vx, vy) || 1, far = R.size * 2 / len;
+      ctx.save(); ctx.beginPath(); ctx.rect(state.ox, state.oy, R.size * state.scale, R.size * state.scale); ctx.clip();
+      ctx.beginPath(); ctx.moveTo(sx(px - vx * far), sy(py - vy * far)); ctx.lineTo(sx(px + vx * far), sy(py + vy * far));
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
+    }
     for (const c of R.packages) if (c.t <= t) {
       const x = sx(c.x), y = sy(c.y);
       ctx.fillStyle = '#e04848'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
@@ -136,8 +149,9 @@
     if ($('#optTrails').checked) for (const p of P) if (mine(p)) {
       const tr = p.track; ctx.beginPath(); let started = false;
       for (let i = 0; i < tr.length; i += 5) {
-        if (tr[i] > t || tr[i] > p.deathT) break;
+        if (tr[i] > t) break;
         if (tr[i] < t - 180) continue;
+        if (deadAt(p, tr[i])) { started = false; continue; }
         const x = sx(tr[i + 1]), y = sy(tr[i + 2]);
         if (started) ctx.lineTo(x, y); else { ctx.moveTo(x, y); started = true; }
       }
@@ -183,7 +197,54 @@
   }
 
   // ---- side panels ---------------------------------------------------------------------
-  const squadEl = $('#squad'), feedEl = $('#feed');
+  const squadEl = $('#squad'), feedEl = $('#feed'), teamsEl = $('#teams');
+  // every team in the match, best placement first; built once, then only statuses change
+  const teamIds = [...new Set(P.map((p) => p.team))];
+  const teamRank = (id) => Math.min(...P.filter((p) => p.team === id).map((p) => p.rank || 999));
+  teamIds.sort((a, b) => teamRank(a) - teamRank(b) || a - b);
+  const teamRows = teamIds.map((id) => {
+    const members = P.filter((p) => p.team === id), rank = teamRank(id);
+    const row = document.createElement('div'); row.className = 'team';
+    const head = document.createElement('div'); head.className = 'head';
+    const sw = document.createElement('i'); sw.style.background = `hsl(${teamHue(id)} 70% 68%)`;
+    const title = document.createElement('b');
+    const tags = [...new Set(members.map((p) => p.clan).filter(Boolean))];
+    title.textContent = `${rank < 999 ? '#' + rank : ''} ${tags.length === 1 && members.filter((p) => p.clan).length > 1 ? '[' + tags[0] + ']' : 'Team ' + id}`.trim();
+    const info = document.createElement('span');
+    head.append(sw, title, info); row.append(head);
+    const mems = members.map((p) => {
+      const d = document.createElement('div'); d.className = 'mem';
+      if (p.clan) { const c = document.createElement('em'); c.textContent = `[${p.clan}]`; d.append(c, ' '); }
+      d.append(p.name);
+      if (p.bot) { const b = document.createElement('small'); b.textContent = 'bot'; d.append(' ', b); }
+      const k = document.createElement('span'); d.append(k);
+      row.append(d);
+      return { p, el: d, k, cls: '', kills: -1 };
+    });
+    row.onclick = () => { state.team = id; sizeTicks(); draw(); };
+    teamsEl.append(row);
+    return { id, row, sw, info, mems, cls: '', text: '' };
+  });
+  $('#teamstitle').textContent = `Teams (${teamIds.length})`;
+  function updateTeams(t) {
+    for (const T of teamRows) {
+      let alive = 0, kills = 0, coming = 0;
+      for (const mrow of T.mems) {
+        const st = at(mrow.p, t), k = mrow.p.killTimes.filter((x) => x <= t).length;
+        kills += k;
+        if (st && !st.dead) alive++;
+        if ((!st && mrow.p.track.length) || (st && st.dead && st.life[1] < Infinity)) coming++;
+        const cls = 'mem' + (!st ? '' : st.dead ? (st.life[1] < Infinity ? ' away' : ' dead') : st.knocked ? ' knocked' : '');
+        if (cls !== mrow.cls) { mrow.cls = cls; mrow.el.className = cls; }
+        if (k !== mrow.kills) { mrow.kills = k; mrow.k.textContent = k || ''; }
+      }
+      const out = alive === 0 && coming === 0;
+      const cls = 'team' + (T.id === state.team ? ' sel' : '') + (out ? ' out' : '');
+      if (cls !== T.cls) { T.cls = cls; T.row.className = cls; T.sw.style.background = T.id === state.team ? GOLD : `hsl(${teamHue(T.id)} 70% 68%)`; }
+      const text = `${out ? 'out' : alive + ' alive'} · ${kills} kill${kills === 1 ? '' : 's'}`;
+      if (text !== T.text) { T.text = text; T.info.textContent = text; }
+    }
+  }
   let feedCount = -1, feedTeam;
   function updatePanels(z) {
     const t = state.t, team = P.filter((p) => p.team === state.team);
@@ -193,17 +254,18 @@
       const st = at(p, t), kills = p.killTimes.filter((k) => k <= t).length;
       const d = document.createElement('div');
       d.className = 'sq' + (st?.dead ? ' dead' : st?.knocked ? ' knocked' : '');
-      const status = !st ? 'not in yet' : st.dead ? `died ${fmt(p.deathT)}` : st.knocked ? 'knocked' : `${kills} kill${kills === 1 ? '' : 's'}`;
+      const status = !st ? 'not in yet' : st.dead ? (st.life[1] < Infinity ? `back at ${fmt(st.life[1])}` : `died ${fmt(st.life[0])}`) : st.knocked ? 'knocked' : `${kills} kill${kills === 1 ? '' : 's'}`;
       d.innerHTML = '<div class="top"><span></span><span></span></div><div class="bar"><i></i></div>';
-      d.querySelector('.top span').textContent = p.name; d.querySelector('.top span:last-child').textContent = st?.dead ? `${kills} kills · ${status}` : status;
+      d.querySelector('.top span').textContent = (p.clan ? `[${p.clan}] ` : '') + p.name; d.querySelector('.top span:last-child').textContent = st?.dead ? `${kills} kills · ${status}` : status;
       d.querySelector('i').style.width = (st ? st.hp : 0) + '%';
       squadEl.append(d);
     }
+    updateTeams(t);
     const shown = events.filter((e) => e.t <= t);
     if (shown.length !== feedCount || feedTeam !== state.team) {
       feedCount = shown.length; feedTeam = state.team;
       feedEl.innerHTML = '';
-      for (const e of shown.slice(-40).reverse()) {
+      for (const e of shown.slice(-80).reverse()) {
         const d = document.createElement('div'), k = e.k >= 0 ? P[e.k] : null, v = P[e.v];
         if (k && k.team === state.team) d.classList.add('ours');
         if (v && v.team === state.team) d.classList.add('lost');

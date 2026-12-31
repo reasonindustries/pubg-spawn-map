@@ -52,6 +52,8 @@ Add `--fresh` to rebuild the pool after a new `collect.mjs --shard console` run,
 ## 2D replay
 
 `replay.html` plays a match back from above: every player's movement, the circles, knocks, kills, shots that landed
-and care packages, with a scrubber and a kill feed. Build one with
-`node scripts/replay.mjs --player "Gamertag"` (most recent match), `--list` to see recent matches, or `--match <id>`.
+and care packages, with a scrubber, a list of every team (with clan tags) and a kill feed. It starts as the plane
+takes off. Build one with `node scripts/replay.mjs --player "Gamertag"` (most recent match), `--list` to see recent
+matches, `--match <id>`, or `--last 10` for the ten most recent. Clan tags need two rate-limited lookups per clan
+(cached in `data/cache-clans/`), so a batch of new matches takes a while; `--no-clans` skips them.
 The API only keeps matches for 14 days, so build a replay before then; the built file in `data/replays/` is permanent.

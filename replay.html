@@ -28,15 +28,21 @@
       <label class="row"><input type="checkbox" id="optFollow"> Follow the squad</label>
     </section>
     <section>
-      <h2>Kill feed</h2>
-      <div id="feed"></div>
+      <h2 id="teamstitle">Teams</h2>
+      <div id="teams"></div>
     </section>
   </aside>
   <div id="stage">
     <canvas id="view"></canvas>
     <div id="rpinfo"></div>
-    <div id="rphint">Drag to move, scroll to zoom, click a player to follow their team. Space plays and pauses.</div>
+    <div id="rphint">Drag to move, scroll to zoom, click a player or a team to follow them. Space plays and pauses.</div>
   </div>
+  <aside id="feedside">
+    <section>
+      <h2>Kill feed</h2>
+      <div id="feed"></div>
+    </section>
+  </aside>
 </main>
 <div id="transport">
   <button id="play" aria-label="Play or pause">Play</button>
