@@ -63,6 +63,7 @@ The API only keeps matches for 14 days, so build a replay before then; the built
 The official Rondo image in pubg/api-assets was last updated in October 2024 (patch 31.2). In the current game
 Jadena City sits about 136 m west and 24 m north of where that image draws it (measured from where players stand
 on upper floors; every other part of Rondo still lines up). `maps/rondo-*.webp` therefore have the city block
-(x 6815-7405 m, y 5595-6005 m) copied 136 m west / 24 m north. The seams, the cut bridge and the leftover column
-of buildings on the east side are artifacts of that correction, not the real layout. Re-running
+(x 6815-7405 m, y 5595-6005 m) copied 136 m west / 24 m north. The 136 m strip the city no longer covers on its
+east side is filled with blurred ground mirrored from the quarry next to it: a placeholder, not the real terrain
+(on-foot positions from 99 matches show no buildings there). The seams and the cut bridge are artifacts too. Re-running
 `scripts/fetch-maps.sh Rondo` restores the unmodified official image.
