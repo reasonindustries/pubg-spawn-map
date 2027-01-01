@@ -58,12 +58,11 @@ matches, `--match <id>`, or `--last 10` for the ten most recent. Clan tags need 
 (cached in `data/cache-clans/`), so a batch of new matches takes a while; `--no-clans` skips them.
 The API only keeps matches for 14 days, so build a replay before then; the built file in `data/replays/` is permanent.
 
-### Rondo: Jadena City correction
+### Rondo uses a different image source
 
-The official Rondo image in pubg/api-assets was last updated in October 2024 (patch 31.2). In the current game
-Jadena City sits about 136 m west and 24 m north of where that image draws it (measured from where players stand
-on upper floors; every other part of Rondo still lines up). `maps/rondo-*.webp` therefore have the city block
-(x 6815-7405 m, y 5595-6005 m) copied 136 m west / 24 m north. The 136 m strip the city no longer covers on its
-east side is filled with blurred ground mirrored from the quarry next to it: a placeholder, not the real terrain
-(on-foot positions from 99 matches show no buildings there). The seams and the cut bridge are artifacts too. Re-running
-`scripts/fetch-maps.sh Rondo` restores the unmodified official image.
+The official Rondo image in pubg/api-assets was last updated in October 2024 (patch 31.2) and predates the
+map-wide Rondo rework in Update 42.2 (July 2026): Jadena City and several other areas no longer match the game.
+`maps/rondo-*.webp` are therefore built by `scripts/fetch-rondo.sh` from the current-game tiles (version
+674734d9) mirrored in https://github.com/adzpm/pubg-map, which credits https://pubg.gs/maps/rondo/ as its
+source. The art is still (c) KRAFTON, Inc. Checked against on-foot positions from 99 console matches (Dec 2026):
+it lines up with no offset. `scripts/fetch-maps.sh Rondo` would bring back the outdated official image.

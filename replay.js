@@ -87,7 +87,7 @@
   function loadImage(size) {
     const img = new Image();
     img.onload = () => { if (size > state.imgSize) { state.img = img; state.imgSize = size; draw(); } };
-    img.src = `maps/${R.map}-${size}.webp?v=3`;
+    img.src = `maps/${R.map}-${size}.webp?v=4`;
   }
   loadImage(2048); loadImage(4096);
   let wantHi = false;
