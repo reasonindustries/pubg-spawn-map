@@ -98,7 +98,7 @@ async function build(matchId) {
     } else if (e._T === 'LogPlayerKillV2') {
       const by = e.killer || e.finisher, info = e.killerDamageInfo || e.finishDamageInfo || {};
       const k = idx(by), v = idx(e.victim);
-      if (k >= 0 && k !== v) players[k].kills++;
+      if (k >= 0 && k !== v && (v < 0 || players[k].team !== players[v].team)) players[k].kills++; // teammates don't count, as in the official stats
       kills.push({ t, v, k: k === v ? -1 : k, w: CAUSE[info.damageTypeCategory] || weapon(info.damageCauserName), d: Math.round((info.distance || 0) / 100), hs: info.damageReason === 'HeadShot' ? 1 : 0,
         x: m(e.victim.location.x), y: m(e.victim.location.y) });
     } else if (e._T === 'LogPlayerMakeGroggy') {
