@@ -11,7 +11,7 @@
   const fmtDay = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   for (const r of index) {
     const o = document.createElement('option');
-    o.value = r.id; o.textContent = `${fmtDay(r.createdAt)} · ${r.mapName} ${r.matchType === 'airoyale' ? 'casual' : r.mode} · #${r.rank} · ${r.kills} kill${r.kills === 1 ? '' : 's'}`;
+    o.value = r.id; o.textContent = `${fmtDay(r.createdAt)} · ${r.mapName} ${r.matchType === 'airoyale' ? 'casual' : r.mode} · #${r.rank} · ${r.kills} kill${r.kills === 1 ? '' : 's'}${r.other ? ` · ${r.player}` : ''}`;
     $('#matchpick').append(o);
   }
   const matchId = index.some((r) => r.id === params.get('match')) ? params.get('match') : index[0].id;
@@ -248,7 +248,7 @@
   let feedCount = -1, feedTeam;
   function updatePanels(z) {
     const t = state.t, team = P.filter((p) => p.team === state.team);
-    $('#squadtitle').textContent = team.some((p, i) => P.indexOf(p) === R.focus) ? 'Your squad' : `Team ${state.team}`;
+    $('#squadtitle').textContent = team.some((p, i) => P.indexOf(p) === R.focus) ? (R.other ? `${P[R.focus].name}'s squad` : 'Your squad') : `Team ${state.team}`;
     squadEl.innerHTML = '';
     for (const p of team) {
       const st = at(p, t), kills = p.killTimes.filter((k) => k <= t).length;

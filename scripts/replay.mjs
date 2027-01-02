@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Turns one match's telemetry into a compact replay file for replay.html.
 //   node scripts/replay.mjs --player "Gamertag" [--platform xbox] [--list] [--match <id>] [--nth 0] [--last 10] [--no-clans]
+//   node scripts/replay.mjs --squad "Me,Friend 1,Friend 2" --new [--since 2027-01-01T00:00:00Z] [--keep 100]
+// --squad follows several players (first name = the owner): --new builds every match any of them played that is
+// not built yet (newer than --since), and keeps the --keep newest replays. scripts/auto-update.sh runs this on a timer.
 // --list prints the player's recent matches; without --match the most recent one (or --nth) is built;
 // --last N builds the N most recent. Writes data/replays/<matchId>.json and updates data/replays/index.json.
 // Clan tags are not in the telemetry: they are looked up afterwards (rate limited, about 6 lookups a minute)
@@ -12,7 +15,9 @@ import { MAPS } from './lib.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
-const playerName = arg('player'), platform = arg('platform', 'xbox');
+const squadNames = (arg('squad') || '').split(',').map((s) => s.trim()).filter(Boolean);
+const playerName = arg('player') || squadNames[0], platform = arg('platform', 'xbox');
+const tracked = squadNames.length ? squadNames : [playerName];
 if (!playerName) { console.error('Usage: node scripts/replay.mjs --player "Gamertag" [--list] [--match <id>]'); process.exit(1); }
 let apiKey = process.env.PUBG_API_KEY;
 const envFile = path.join(root, '.env');
@@ -25,7 +30,8 @@ const getJson = async (url, auth) => {
 };
 const matchShard = platform === 'xbox' || platform === 'psn' ? 'console' : platform;
 
-const player = (await getJson(`https://api.pubg.com/shards/${platform}/players?filter[playerNames]=${encodeURIComponent(playerName)}`, true)).data[0];
+const found = (await getJson(`https://api.pubg.com/shards/${platform}/players?filter[playerNames]=${tracked.map(encodeURIComponent).join(',')}`, true)).data;
+const player = found.find((p) => p.attributes.name === playerName) || found[0];
 const matchIds = player.relationships.matches.data.map((m) => m.id);
 if (process.argv.includes('--list')) {
   for (const [i, id] of matchIds.slice(0, 30).entries()) {
@@ -48,9 +54,10 @@ const dir = path.join(root, 'data', 'replays');
 fs.mkdirSync(dir, { recursive: true });
 const indexFile = path.join(dir, 'index.json');
 
-async function build(matchId) {
+async function build(matchId, since) {
   const match = await getJson(`https://api.pubg.com/shards/${matchShard}/matches/${matchId}`);
   const attrs = match.data.attributes, map = MAPS[attrs.mapName];
+  if (since && attrs.createdAt < since) return null;
   if (!map) { console.log(`skipped ${matchId}: no map image for ${attrs.mapName} (${attrs.matchType})`); return null; }
   const tel = await getJson(match.included.find((i) => i.type === 'asset').attributes.URL);
   const shardOf = new Map(match.included.filter((i) => i.type === 'participant').map((i) => [i.attributes.stats.playerId, i.attributes.shardId]));
@@ -125,9 +132,12 @@ async function build(matchId) {
   }
   const ids = players.map((p) => ({ id: p.id, shard: shardOf.get(p.id) || platform, bot: p.bot }));
   for (const p of players) { delete p.lastT; delete p.boarded; delete p.id; }
-  const focus = players.findIndex((p) => p.name === player.attributes.name);
+  // whose match it is: the owner if they played, otherwise the first followed teammate who did
+  const focusName = tracked.find((n) => players.some((p) => p.name === n)) || player.attributes.name;
+  const focus = players.findIndex((p) => p.name === focusName);
+  if (focus < 0) { console.log(`skipped ${matchId}: none of the followed players are in the telemetry`); return null; }
   const out = { id: matchId, map: map.slug, mapName: map.name, size: map.size / 100, createdAt: attrs.createdAt, mode: attrs.gameMode, matchType: attrs.matchType,
-    duration: Math.ceil(duration), focus, plane, players, zones, kills, knocks, revives, shots, packages };
+    duration: Math.ceil(duration), focus, other: focusName !== tracked[0] ? 1 : undefined, plane, players, zones, kills, knocks, revives, shots, packages };
   save(out);
   const me = players[focus];
   console.log(`${attrs.createdAt.slice(0, 16)} ${map.name} ${attrs.gameMode} ${attrs.matchType}, ${Math.round(duration / 60)} min, ${players.length} players, ${kills.length} kills -> ${matchId}.json; ${me.name} #${me.rank}, ${me.kills} kills`);
@@ -137,16 +147,41 @@ function save(out) {
   fs.writeFileSync(path.join(dir, out.id + '.json'), JSON.stringify(out));
   const index = (fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : []).filter((r) => r.id !== out.id);
   const me = out.players[out.focus];
-  index.push({ id: out.id, createdAt: out.createdAt, mapName: out.mapName, mode: out.mode, matchType: out.matchType, player: me.name, rank: me.rank, kills: me.kills,
+  index.push({ id: out.id, createdAt: out.createdAt, mapName: out.mapName, mode: out.mode, matchType: out.matchType, player: me.name, other: out.other, rank: me.rank, kills: me.kills,
     squad: out.players.filter((p) => p.team === me.team).map((p) => p.name) });
   index.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   fs.writeFileSync(indexFile, JSON.stringify(index));
 }
 
 const last = Number(arg('last', 0));
-const wanted = arg('match') ? [arg('match')] : last ? matchIds.slice(0, last) : [matchIds[Number(arg('nth', 0))]];
 const built = [];
-for (const id of wanted) { const b = await build(id); if (b) built.push(b); }
+if (process.argv.includes('--new')) {
+  // every match any followed player was in, minus the ones already built or already ruled out
+  const skipFile = path.join(root, 'data', 'cache-replays', 'skipped.json');
+  fs.mkdirSync(path.dirname(skipFile), { recursive: true });
+  const skipped = new Set(fs.existsSync(skipFile) ? JSON.parse(fs.readFileSync(skipFile, 'utf8')) : []);
+  const have = new Set((fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : []).map((r) => r.id));
+  const all = [...new Set(found.flatMap((p) => p.relationships.matches.data.map((m) => m.id)))];
+  const todo = all.filter((id) => !have.has(id) && !skipped.has(id));
+  console.log(`${found.map((p) => p.attributes.name).join(', ')}: ${all.length} recent matches, ${todo.length} to look at`);
+  for (const id of todo) {
+    try {
+      const b = await build(id, arg('since'));
+      if (b) built.push(b); else skipped.add(id);
+    } catch (err) { console.log(`not ready ${id}: ${err.message} (will try again next run)`); }
+  }
+  // keep the newest --keep replays so the site does not grow without limit
+  const keep = Number(arg('keep', 100));
+  const index = fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : [];
+  for (const r of index.slice(keep)) { skipped.add(r.id); fs.rmSync(path.join(dir, r.id + '.json'), { force: true }); console.log(`dropped old replay ${r.id}`); }
+  if (index.length > keep) fs.writeFileSync(indexFile, JSON.stringify(index.slice(0, keep)));
+  fs.writeFileSync(skipFile, JSON.stringify([...skipped]));
+  const kept = new Set(index.slice(0, keep).map((r) => r.id));
+  for (let i = built.length - 1; i >= 0; i--) if (!kept.has(built[i].out.id)) built.splice(i, 1);
+} else {
+  const wanted = arg('match') ? [arg('match')] : last ? matchIds.slice(0, last) : [matchIds[Number(arg('nth', 0))]];
+  for (const id of wanted) { const b = await build(id); if (b) built.push(b); }
+}
 
 // ---- clan tags: player -> clanId -> tag, both rate limited, both cached -------------------
 if (!process.argv.includes('--no-clans') && built.length) {
